@@ -1,0 +1,13 @@
+numpy
+fastapi
+uvicorn
+pydantic
+requests
+urllib3<2
+psutil
+faster-whisper
+sounddevice
+soundfile
+aiohttp
+python-multipart
+httpx

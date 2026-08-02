@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <defs>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <radialGradient id="bg" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0a0c14"/>
+      <stop offset="100%" stop-color="#050508"/>
+    </radialGradient>
+  </defs>
+
+  <!-- outer field -->
+  <circle cx="100" cy="100" r="99" fill="url(#bg)" stroke="#1a1c2e" stroke-width="1"/>
+  <circle cx="100" cy="100" r="90" fill="none" stroke="#2a2c3e" stroke-width="0.5" stroke-dasharray="3 5"/>
+
+  <!-- binding triangle frame -->
+  <path d="M 100 18 L 176 150 L 24 150 Z" fill="none" stroke="#2a2c3e" stroke-width="0.8"/>
+  <path d="M 100 34 L 158 138 L 42 138 Z" fill="none" stroke="#2a2c3e" stroke-width="0.5"/>
+
+  <!-- S: angular lightning backbone -->
+  <path d="M 138 52 L 84 52 L 66 76 L 110 76 L 72 124 L 60 124 L 58 108" fill="none" stroke="#c0c0d0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+  <path d="M 138 52 L 122 72" fill="none" stroke="#c0c0d0" stroke-width="2.8" stroke-linecap="round" filter="url(#glow)"/>
+  <path d="M 72 124 L 54 148" fill="none" stroke="#c0c0d0" stroke-width="2.8" stroke-linecap="round" filter="url(#glow)"/>
+
+  <!-- C: broken crescent counterweight -->
+  <path d="M 146 64 C 118 46, 70 64, 62 104 C 58 128, 76 150, 106 152 C 128 154, 144 142, 152 124" fill="none" stroke="#c0c0d0" stroke-width="2.8" stroke-linecap="round" filter="url(#glow)"/>
+  <path d="M 152 124 L 138 118" fill="none" stroke="#c0c0d0" stroke-width="2.8" stroke-linecap="round" filter="url(#glow)"/>
+
+  <!-- central core: asymmetric eye/triangle -->
+  <path d="M 100 86 L 112 108 L 88 108 Z" fill="none" stroke="#5a5a7a" stroke-width="1.6" stroke-linejoin="round" filter="url(#glow)"/>
+  <circle cx="100" cy="102" r="3" fill="#8a8aaa" filter="url(#glow)"/>
+
+  <!-- tension lines tying S to C through core -->
+  <line x1="110" y1="76" x2="100" y2="86" stroke="#4a4a6a" stroke-width="1.2" opacity="0.8"/>
+  <line x1="88" y1="108" x2="72" y2="124" stroke="#4a4a6a" stroke-width="1.2" opacity="0.8"/>
+  <line x1="112" y1="108" x2="122" y2="118" stroke="#4a4a6a" stroke-width="1.2" opacity="0.8"/>
+
+  <!-- radial ticks at key vertices -->
+  <line x1="100" y1="18" x2="100" y2="26" stroke="#4a4a6a" stroke-width="1" opacity="0.6"/>
+  <line x1="176" y1="150" x2="168" y2="146" stroke="#4a4a6a" stroke-width="1" opacity="0.6"/>
+  <line x1="24" y1="150" x2="32" y2="146" stroke="#4a4a6a" stroke-width="1" opacity="0.6"/>
+</svg>

@@ -1,0 +1,739 @@
+
+    :root {
+      --bg: #061a18;
+      --panel: rgba(10, 28, 30, 0.92);
+      --border: rgba(57, 197, 187, 0.28);
+      --cyan: #39C5BB;
+      --cyan-glow: #66e0d6;
+      --cyan-dim: #2ba79e;
+      --purple: #FF9FB2;
+      --purple-glow: #FFC0CD;
+      --purple-dim: #e07d93;
+      --pink: #FF6B9D;
+      --pink-glow: #FF9DBE;
+      --pink-dim: #c94d77;
+      --gold: #FFB000;
+      --text: #dcf7f4;
+      --dim: #6ba39e;
+      --font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --glass: rgba(255, 255, 255, 0.08);
+      --glass-border: rgba(255, 255, 255, 0.18);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      overflow: hidden;
+      user-select: none;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(160% 90% at 85% -10%, rgba(255, 42, 109, 0.10), transparent 55%),
+        radial-gradient(160% 90% at 5% 110%, rgba(189, 147, 255, 0.10), transparent 55%),
+        radial-gradient(120% 80% at 50% 120%, rgba(0, 255, 204, 0.05), transparent 50%),
+        var(--bg);
+    }
+    .titlebar {
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      -webkit-app-region: drag;
+      border-bottom: 1px solid transparent;
+      background: linear-gradient(90deg, rgba(255, 42, 109, 0.08) 0%, rgba(189, 147, 255, 0.05) 50%, transparent 100%);
+      position: relative;
+    }
+    .titlebar::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(255, 42, 109, 0.35), rgba(0, 255, 204, 0.25), rgba(189, 147, 255, 0.35), transparent 80%);
+      pointer-events: none;
+    }
+    .titlebar .left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--pink-glow);
+      text-shadow: 0 0 14px rgba(255, 42, 109, 0.55), 0 0 28px rgba(189, 147, 255, 0.25);
+    }
+    .titlebar .right {
+      display: flex;
+      gap: 8px;
+      -webkit-app-region: no-drag;
+    }
+    .titlebar button {
+      background: transparent;
+      border: none;
+      color: var(--dim);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: color 0.2s, background 0.2s, transform 0.15s;
+    }
+    .titlebar button:hover { color: var(--cyan); background: rgba(0, 255, 204, 0.10); transform: scale(1.05); }
+    .titlebar button:active { transform: scale(0.95); }
+    .main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      padding: 10px;
+      gap: 10px;
+    }
+    .avatar-pane {
+      width: 260px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: 8px;
+      gap: 10px;
+      position: relative;
+    }
+    .avatar {
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      position: relative;
+      background: radial-gradient(circle at 40% 35%, rgba(255, 42, 109, 0.16) 0%, rgba(11, 16, 28, 0.95) 55%, #05080f 100%);
+      border: 1px solid rgba(255, 42, 109, 0.32);
+      box-shadow:
+        0 0 64px rgba(255, 42, 109, 0.35),
+        0 0 96px rgba(189, 147, 255, 0.22),
+        0 0 140px rgba(0, 255, 204, 0.10);
+      transition: box-shadow 0.3s, transform 0.18s ease-out, border-color 0.3s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+      animation: idolFloat 5s ease-in-out infinite;
+      transform-style: preserve-3d;
+      perspective: 600px;
+      cursor: pointer;
+    }
+    .avatar::before {
+      content: '';
+      position: absolute;
+      inset: -18px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: -2;
+      background: conic-gradient(from 0deg, rgba(255, 42, 109, 0.30), rgba(189, 147, 255, 0.30), rgba(0, 255, 204, 0.30), rgba(255, 42, 109, 0.30));
+      filter: blur(18px);
+      animation: haloSpin 12s linear infinite;
+      opacity: 0.75;
+    }
+    .avatar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+      z-index: 4;
+    }
+    .avatar.speaking {
+      animation: idolSpeak 0.7s ease-in-out infinite alternate;
+      border-color: rgba(255, 42, 109, 0.55);
+      box-shadow:
+        0 0 72px rgba(255, 42, 109, 0.50),
+        0 0 120px rgba(189, 147, 255, 0.35),
+        0 0 180px rgba(0, 255, 204, 0.18);
+    }
+    .avatar.speaking::before {
+      animation: haloSpin 2.5s linear infinite, haloPulse 0.7s ease-in-out infinite alternate;
+      opacity: 0.95;
+    }
+    .avatar.speaking img#avatarImage {
+      animation: avatarTalk 0.5s ease-in-out infinite alternate;
+    }
+    .avatar-container {
+      width: 216px;
+      height: 216px;
+      border-radius: 50%;
+      overflow: hidden;
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+    }
+    .avatar-container img#avatarImage {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      transform: scale(1.01);
+      transition: transform 0.18s ease-out, filter 0.3s ease;
+      filter: saturate(1.05) contrast(1.02) brightness(1.02);
+    }
+    .avatar-container img#avatarImage.talking {
+      transform: scale(1.08);
+      filter: saturate(1.15) contrast(1.05) brightness(1.05);
+    }
+    .avatar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+      z-index: 4;
+    }
+    .anime-aura {
+      position: absolute;
+      inset: -36px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: -3;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 42, 109, 0.20) 0%, transparent 45%),
+        radial-gradient(circle at 30% 70%, rgba(189, 147, 255, 0.14) 0%, transparent 50%),
+        radial-gradient(circle at 70% 30%, rgba(0, 255, 204, 0.16) 0%, transparent 50%);
+      filter: blur(24px);
+      animation: auraPulse 5s ease-in-out infinite;
+      opacity: 0.9;
+    }
+    .avatar.speaking .anime-aura {
+      animation: auraSpeak 0.7s ease-in-out infinite alternate;
+    }
+    .anime-sparkle {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 5;
+      background: radial-gradient(circle at 28% 30%, rgba(255,255,255,0.40) 0%, rgba(255,255,255,0) 14%),
+                  radial-gradient(circle at 72% 28%, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0) 10%),
+                  radial-gradient(circle at 50% 10%, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 8%);
+      mix-blend-mode: overlay;
+      opacity: 0.55;
+      transition: opacity 0.3s;
+      animation: sparkleTwinkle 4s ease-in-out infinite alternate;
+    }
+    .avatar.speaking .anime-sparkle {
+      opacity: 0.85;
+      animation: sparkleTwinkle 0.5s ease-in-out infinite alternate;
+    }
+    .idol-ring {
+      position: absolute;
+      inset: -22px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: -1;
+      border: 2px solid transparent;
+      background: linear-gradient(var(--bg), var(--bg)) padding-box,
+                  conic-gradient(from 0deg, rgba(255,42,109,0.6), rgba(189,147,255,0.6), rgba(0,255,204,0.6), rgba(255,42,109,0.6)) border-box;
+      opacity: 0.75;
+      animation: ringSpin 8s linear infinite;
+    }
+    .avatar.speaking .idol-ring {
+      animation: ringSpin 2s linear infinite;
+      opacity: 0.95;
+    }
+    .idol-reflection {
+      position: absolute;
+      bottom: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 160px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(255,42,109,0.22) 0%, transparent 70%);
+      filter: blur(8px);
+      pointer-events: none;
+      z-index: -5;
+      animation: reflectionPulse 5s ease-in-out infinite;
+    }
+    .avatar.speaking .idol-reflection {
+      animation: reflectionPulse 0.7s ease-in-out infinite alternate;
+      background: radial-gradient(ellipse at center, rgba(189,147,255,0.30) 0%, transparent 70%);
+    }
+    @keyframes idolFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-10px) scale(1.015); }
+    }
+    @keyframes idolSpeak {
+      from { transform: translateY(0) scale(1); box-shadow: 0 0 0 4px rgba(255,42,109,0.18), 0 0 0 18px rgba(189,147,255,0.14), 0 0 68px rgba(255,42,109,0.55), 0 0 130px rgba(189,147,255,0.45), 0 0 180px rgba(0,255,204,0.22); }
+      to { transform: translateY(-6px) scale(1.03); box-shadow: 0 0 0 6px rgba(255,42,109,0.24), 0 0 0 22px rgba(189,147,255,0.18), 0 0 88px rgba(189,147,255,0.65), 0 0 150px rgba(255,42,109,0.55), 0 0 200px rgba(0,255,204,0.30); }
+    }
+    @keyframes haloSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes ringSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes haloPulse {
+      from { filter: blur(16px) brightness(1); }
+      to { filter: blur(24px) brightness(1.4); }
+    }
+    @keyframes auraPulse {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    @keyframes auraSpeak {
+      from { transform: scale(1); opacity: 0.85; }
+      to { transform: scale(1.16); opacity: 1; }
+    }
+    @keyframes sparkleTwinkle {
+      from { opacity: 0.45; transform: scale(0.98); }
+      to { opacity: 0.75; transform: scale(1.03); }
+    }
+    @keyframes reflectionPulse {
+      0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.6; }
+      50% { transform: translateX(-50%) scale(1.08); opacity: 0.85; }
+    }
+    @keyframes avatarTalk {
+      from { transform: scale(1.16); }
+      to { transform: scale(1.18); }
+    }
+    .avatar-container canvas#avatarCanvas { display: none; }
+    .avatar-container canvas#avatarCanvas.visible,
+    .avatar.webgl canvas#avatarCanvas,
+    .avatar.webgl canvas.lyta-gl {
+      display: block;
+    }
+    .avatar.webgl svg#fallbackFace { display: none; }
+    .speech-bubble {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: 140px;
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 10px;
+      line-height: 1.3;
+      color: #ffffffe6;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s, top 0.3s;
+      z-index: 10;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      margin-left: -6px;
+      border-width: 6px 6px 0;
+      border-style: solid;
+      border-color: var(--glass-border) transparent transparent transparent;
+    }
+    .speech-bubble.visible {
+      opacity: 1;
+      top: -44px;
+    }
+    .emotion-label {
+      font-size: 9px;
+      letter-spacing: 0.18em;
+      color: var(--pink-glow);
+      text-transform: uppercase;
+      margin-top: 6px;
+      text-shadow: 0 0 10px rgba(255, 42, 109, 0.45);
+      opacity: 0.85;
+      transition: color 0.3s, text-shadow 0.3s;
+    }
+    .hakko-face-wrap {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0a0a0e;
+      z-index: 2;
+    }
+    .hakko-face-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      transition: filter 0.35s ease, transform 0.12s ease-out;
+      user-select: none;
+      pointer-events: none;
+    }
+    .hakko-face-halo {
+      position: absolute;
+      inset: -6%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,42,109,0.55) 0%, transparent 60%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: -1;
+      filter: blur(12px);
+    }
+    .avatar.hakko {
+      background: radial-gradient(circle at 50% 40%, rgba(255,42,109,0.10) 0%, rgba(10,10,14,0.95) 55%, #05080f 100%);
+      border: none;
+      box-shadow: none;
+      animation: none;
+      border-radius: 22px;
+      width: 224px;
+      height: 224px;
+    }
+    .avatar.hakko .avatar-container {
+      border-radius: 18px;
+      width: 202px;
+      height: 202px;
+    }
+    .avatar.hakko .hakko-face-wrap {
+      border-radius: 18px;
+    }
+    .avatar.hakko::before,
+    .avatar.hakko::after,
+    .avatar.hakko .idol-ring,
+    .avatar.hakko .anime-aura,
+    .avatar.hakko .anime-sparkle,
+    .avatar.hakko .idol-reflection {
+      display: none;
+    }
+    .avatar.hakko .avatar-container img#avatarImage,
+    .avatar.hakko .avatar-container canvas#avatarCanvas,
+    .avatar.hakko .avatar-container svg#fallbackFace {
+      display: none !important;
+    }
+    .avatar.hakko .avatar-container {
+      background: transparent;
+    }
+    .avatar.hakko.speaking {
+      animation: none;
+      box-shadow: 0 0 40px rgba(255,42,109,0.30);
+      border-color: rgba(255,42,109,0.20);
+    }
+    .avatar.hakko.speaking .hakko-face-halo {
+      opacity: 0.85;
+    }
+
+    /* Avatar mode selector */
+    .avatar-mode-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 8px;
+    }
+    .avatar-mode-row button {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 8px;
+      color: var(--dim);
+      font-size: 10px;
+      padding: 4px 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .avatar-mode-row button.active {
+      background: rgba(255,42,109,0.18);
+      border-color: rgba(255,42,109,0.45);
+      color: var(--text);
+    }
+    .avatar-mode-row button:hover {
+      color: var(--text);
+      border-color: rgba(255,42,109,0.35);
+    }
+
+    .sigil-overlay {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      width: 28px;
+      height: 28px;
+      opacity: 0.25;
+      pointer-events: none;
+      z-index: 100;
+      filter: drop-shadow(0 0 4px rgba(255,42,109,0.35));
+    }
+
+    .chat-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.25), inset 0 0 0 1px rgba(255, 42, 109, 0.06);
+    }
+    .chat {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+    }
+    .msg {
+      font-size: 12px;
+      line-height: 1.45;
+      padding: 10px 12px;
+      border-radius: 14px;
+      max-width: 85%;
+      word-wrap: break-word;
+      position: relative;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .msg.you {
+      align-self: flex-end;
+      background: rgba(0, 255, 204, 0.13);
+      border: 0.5px solid rgba(255, 42, 109, 0.28);
+      color: #ffffffe6;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.lyta {
+      align-self: flex-start;
+      background: rgba(189, 147, 255, 0.13);
+      border: 0.5px solid rgba(189, 147, 255, 0.28);
+      color: #ffffffe6;
+      border-bottom-left-radius: 4px;
+    }
+    .msg .label {
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .msg .time { color: var(--dim); font-size: 9px; }
+    .audio-visualizer {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      height: 14px;
+      margin-top: 6px;
+    }
+    .audio-visualizer.visible { display: flex; }
+    .audio-visualizer .bar {
+      width: 2px;
+      background: var(--cyan);
+      border-radius: 1px;
+      min-height: 3px;
+      animation: wave 0.8s ease-in-out infinite;
+    }
+    .audio-visualizer .bar:nth-child(1) { animation-delay: 0s; }
+    .audio-visualizer .bar:nth-child(2) { animation-delay: 0.1s; }
+    .audio-visualizer .bar:nth-child(3) { animation-delay: 0.2s; }
+    .audio-visualizer .bar:nth-child(4) { animation-delay: 0.3s; }
+    .audio-visualizer .bar:nth-child(5) { animation-delay: 0.15s; }
+    @keyframes wave {
+      0%, 100% { height: 4px; opacity: 0.6; }
+      50% { height: 14px; opacity: 1; }
+    }
+    .terminal-pane {
+      display: none;
+      height: 60px;
+      background: rgba(0, 0, 0, 0.55);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--cyan);
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.35;
+      transition: opacity 0.3s;
+      opacity: 0;
+    }
+    .terminal-pane.active { display: block; opacity: 1; }
+    .terminal-pane .muted { color: var(--dim); }
+    .terminal-pane .error { color: var(--pink); }
+    .input-area {
+      border-top: 1px solid var(--border);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    input[type="text"] {
+      flex: 1;
+      background: rgba(6, 12, 20, 0.7);
+      border: 1px solid rgba(255, 42, 109, 0.22);
+      border-radius: 12px;
+      padding: 8px 10px;
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="text"]:focus {
+      border-color: rgba(255, 42, 109, 0.45);
+      box-shadow: 0 0 0 2px rgba(255, 42, 109, 0.08), 0 0 12px rgba(255, 42, 109, 0.15);
+    }
+    input[type="text"]::placeholder { color: var(--dim); }
+    select {
+      background: rgba(6, 12, 20, 0.7);
+      border: 1px solid rgba(255, 42, 109, 0.22);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 11px;
+      flex: 1;
+      padding: 4px;
+      outline: none;
+    }
+    button {
+      background: linear-gradient(135deg, rgba(0, 255, 204, 0.75), rgba(189, 147, 255, 0.75));
+      border: none;
+      border-radius: 12px;
+      color: #000;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    button:hover { opacity: 0.85; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .mic-btn {
+      background: rgba(189, 147, 255, 0.25);
+      border: 1px solid rgba(189, 147, 255, 0.45);
+      color: var(--purple);
+      font-size: 14px;
+      padding: 8px 10px;
+      border-radius: 50%;
+      position: relative;
+    }
+    .mic-btn.listening {
+      background: rgba(0, 255, 204, 0.25);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      animation: pulse 1s infinite;
+    }
+    .mic-btn .mic-dot {
+      display: none;
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 6px var(--cyan);
+      animation: pulseDot 1s infinite;
+    }
+    .mic-btn.listening .mic-dot { display: block; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.5); opacity: 0.6; }
+    }
+    .toggle {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      color: var(--dim);
+      cursor: pointer;
+    }
+    .toggle input { accent-color: var(--cyan); }
+    .loading {
+      display: none;
+      color: var(--pink-glow);
+      font-size: 10px;
+      text-align: center;
+      font-family: var(--mono);
+      animation: blink 1s step-end infinite;
+      text-shadow: 0 0 10px rgba(255, 42, 109, 0.45);
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+    .footer {
+      text-align: center;
+      color: var(--dim);
+      font-size: 9px;
+      font-family: var(--mono);
+      letter-spacing: 0.2em;
+      padding: 2px 0 6px;
+    }
+    .mic-row {
+      padding: 0 4px;
+      justify-content: space-between;
+    }
+    .mic-status {
+      font-size: 10px;
+      color: var(--dim);
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+    #fallbackFace {
+      width: 100%;
+      height: 100%;
+    }
+    canvas.lyta-gl {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      display: none;
+    }
+    .avatar.webgl canvas.lyta-gl { display: block; }
+    .avatar.webgl #fallbackFace { display: none; }
+    .avatar.webgl img#avatarImage { display: none; opacity: 0; }
+    .avatar:not(.webgl) canvas.lyta-gl,
+    .avatar:not(.webgl) #fallbackFace { display: none; }
+    .avatar:not(.webgl) img#avatarImage { display: block; }
+    /* Override: always show anime portrait regardless of webgl class */
+    .avatar img#avatarImage {
+      display: block !important;
+      opacity: 1 !important;
+    }
+    .avatar canvas.lyta-gl,
+    .avatar #fallbackFace { display: none !important; }
+    .sigil-overlay {
+      position: fixed;
+      top: 40px;
+      left: 10px;
+      width: 34px;
+      height: 34px;
+      opacity: 0.65;
+      pointer-events: none;
+      z-index: 100;
+      filter: drop-shadow(0 0 8px rgba(0, 255, 204, 0.55));
+      animation: sigilPulse 6s ease-in-out infinite;
+    }
+    @keyframes sigilPulse {
+      0%, 100% { opacity: 0.55; transform: scale(1); }
+      50% { opacity: 0.75; transform: scale(1.04); }
+    }
+  

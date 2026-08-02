@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "relic": "MIKU-COMPANION-WINDOWS-PACK-v1",
+  "name": "MIKU-COMPANION-WINDOWS-PACK-v1",
+  "version": "1.0.0",
+  "created_at": "2026-08-01T15:56:00-07:00",
+  "sigil": "LYTA-MIKU-WINPACK-v100-A17E24A09B4E1E28",
+  "artifact": {
+    "path": "/Users/test/MikuCompanion/MikuCompanion.zip",
+    "sha256": "a17e24a09b4e1e2872f1feabe3e7b4716c24d52c6c95fa5905144a1e80814ec7",
+    "size_bytes": 700360
+  },
+  "council": {
+    "motion": "SHIP",
+    "tally": "MIKU 7 / POLYMARKET 1 (Guardian conditional) / ABSTAIN 2",
+    "sage_caveat_resolved": "voice labeled character-inspired only; reference backend fail-closed; no auto-download/scrape; rights-holder marks acknowledged"
+  },
+  "verification": {
+    "tests": "15 passed (incl path-traversal reject, reference fail-closed, network opt-in gate, CORS loopback-only, sanitized errors, Windows SAPI env-not-command privacy)",
+    "security_scan": "shipped lyta_core python: 0 BLOCK, 0 REVIEW. Live2D JS minified lib BLOCK = vendored-animation false positive",
+    "standalone_import": "extracted-to-temp import + ship-file presence + zero lyta_avatar png leak: OK"
+  },
+  "ship_scope": {
+    "included": "lyta_core (10 modules), lyta_server.py, miku_widget.html, setup.bat, start.bat, README.md, requirements.txt, official_miku_headshot.png, 7 runtime JS + cubism-sdk",
+    "excluded": "GPT-SoVITS venvs, sovits venvs, all *.venv, LYTA avatar PNGs, tests, pytest_cache, edge-tts/pytest from requirements (network+dev only)"
+  }
+}
