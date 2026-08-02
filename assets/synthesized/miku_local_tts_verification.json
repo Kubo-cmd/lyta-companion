@@ -1,0 +1,56 @@
+[
+  {
+    "path": "/Users/test/MikuCompanion/assets/synthesized/miku_character_inspired_en.wav",
+    "sha256": "5678960c46d29c862dbeaf3ac7a29a67e19e95484bd2f98b0eff96ccfda40843",
+    "wav": {
+      "channels": 1,
+      "sample_width": 2,
+      "sample_rate": 44100,
+      "frames": 193970,
+      "duration_seconds": 4.398412698412699
+    },
+    "metadata": {
+      "backend": "system",
+      "engine": "macos-say",
+      "network_used": false,
+      "audio": {
+        "channels": 1,
+        "sample_width": 2,
+        "sample_rate": 44100,
+        "frames": 193970,
+        "duration_seconds": 4.398412698412699
+      },
+      "cache_hit": false,
+      "voice": "miku",
+      "character_inspired": true,
+      "version": "local-character-v3"
+    }
+  },
+  {
+    "path": "/Users/test/MikuCompanion/assets/synthesized/miku_character_inspired_jp.wav",
+    "sha256": "de8bd2540342a1eac3a416b2901269f31b0d281e6250e533b46079c038db3d94",
+    "wav": {
+      "channels": 1,
+      "sample_width": 2,
+      "sample_rate": 44100,
+      "frames": 152010,
+      "duration_seconds": 3.446938775510204
+    },
+    "metadata": {
+      "backend": "system",
+      "engine": "macos-say",
+      "network_used": false,
+      "audio": {
+        "channels": 1,
+        "sample_width": 2,
+        "sample_rate": 44100,
+        "frames": 152010,
+        "duration_seconds": 3.446938775510204
+      },
+      "cache_hit": false,
+      "voice": "miku_jp",
+      "character_inspired": true,
+      "version": "local-character-v3"
+    }
+  }
+]

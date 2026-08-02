@@ -1,0 +1,2 @@
+# Optional non-local speech backend. Install only for explicit network use.
+edge-tts

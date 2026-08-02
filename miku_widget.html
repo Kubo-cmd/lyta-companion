@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MIKU</title>
+  <link rel="stylesheet" href="static/widget.css?v=16">
+</head>
+<body>
+  <div class="titlebar">
+    <div class="left">♪ HATSUNE MIKU</div>
+    <div class="right">
+      <button id="minBtn" title="Minimize">─</button>
+      <button id="closeBtn" title="Close">✕</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="avatar-pane" id="avatarPane">
+      <div class="avatar" id="avatar" title="Click to swap avatar mode">
+        <div class="anime-aura"></div>
+        <div class="idol-ring"></div>
+        <div class="anime-sparkle"></div>
+        <div class="idol-reflection"></div>
+        <div class="avatar-container" id="avatarContainer">
+          <img id="avatarImage" src="assets/official_miku_headshot.png?v=1" alt="Hatsune Miku" />
+          <canvas class="lyta-gl" id="avatarCanvas" style="display:none"></canvas>
+          <svg id="fallbackFace" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="display:none">
+            <defs>
+              <radialGradient id="faceGrad" cx="40%" cy="35%" r="70%">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+                <stop offset="35%" stop-color="#00FFCC"/>
+                <stop offset="85%" stop-color="#8A56D6"/>
+                <stop offset="100%" stop-color="#05080f"/>
+              </radialGradient>
+              <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+                <feMerge>
+                  <feMergeNode in="coloredBlur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+            <circle cx="50" cy="50" r="46" fill="url(#faceGrad)" filter="url(#glow)"/>
+            <g class="eye-left">
+              <ellipse cx="34" cy="42" rx="6" ry="9" fill="#000"/>
+              <circle cx="36" cy="39" r="2.5" fill="#FFF"/>
+            </g>
+            <g class="eye-right">
+              <ellipse cx="66" cy="42" rx="6" ry="9" fill="#000"/>
+              <circle cx="68" cy="39" r="2.5" fill="#FFF"/>
+            </g>
+            <path class="mouth" d="M 38 64 Q 50 70 62 64" stroke="#000" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(0,255,204,0.3)" stroke-width="1" stroke-dasharray="8 4">
+              <animateTransform attributeName="transform" type="rotate" from="0 50 50" to="360 50 50" dur="12s" repeatCount="indefinite"/>
+            </circle>
+            <path d="M 50 4 L 50 14 M 50 86 L 50 96 M 4 50 L 14 50 M 86 50 L 96 50" stroke="rgba(189,147,255,0.35)" stroke-width="1">
+              <animateTransform attributeName="transform" type="rotate" from="0 50 50" to="360 50 50" dur="24s" repeatCount="indefinite"/>
+            </path>
+          </svg>
+        </div>
+      </div>
+      <div class="avatar-mode-row" id="avatarModeRow">
+        <button class="active" data-mode="miku">MIKU</button>
+        <button data-mode="hakko">HAKKO</button>
+        <button data-mode="3d">3D</button>
+      </div>
+      <div class="speech-bubble" id="speechBubble"></div>
+      <div class="emotion-label" id="emotionLabel">neutral</div>
+    </div>
+    <div class="chat-pane">
+      <div class="chat" id="chat">
+        <div class="msg lyta">
+          <div class="label">MIKU <span class="time"></span></div>
+          Hihi~! I'm Miku. Type or speak and let's sing!
+        </div>
+      </div>
+      <div class="terminal-pane" id="terminalPane"></div>
+    </div>
+  </div>
+
+  <div class="loading" id="loading">Miku is thinking...</div>
+  <div class="input-area">
+    <div class="row">
+      <input id="input" type="text" placeholder="Type in English..." autocomplete="off">
+      <button id="micBtn" class="mic-btn" title="Toggle voice input (Cmd+Shift+M)" aria-pressed="false">
+        📣
+        <span class="mic-dot"></span>
+      </button>
+      <button id="sendBtn">SEND</button>
+      <button id="clearBtn" title="Clear memory" style="font-size:9px; padding:6px 8px;">CLR</button>
+    </div>
+    <div class="row">
+      <label class="toggle"><input type="checkbox" id="ttsCheck" checked> TTS</label>
+      <label class="toggle"><input type="checkbox" id="parrotCheck" checked title="Miku reads back what you type — no AI reply"> Echo</label>
+      <label class="toggle"><input type="checkbox" id="streamCheck" checked> Stream</label>
+      <label class="toggle"><input type="checkbox" id="v2vCheck" checked> V2V</label>
+      <label class="toggle"><input type="checkbox" id="topCheck"> Pin</label>
+      <label class="toggle"><input type="checkbox" id="ttsLangCheck" checked> JP Speech</label>
+      <label class="toggle"><input type="checkbox" id="langCheck"> JP Text</label>
+      <label class="toggle"><input type="checkbox" id="voiceCycleCheck" title="Cycle JP voices"> Vox</label>
+      <span style="flex:1"></span>
+      <span class="footer" title="PCL credit">「初音ミク」はクリプトン・フューチャー・メディア株式会社の著作物です © Crypton Future Media, INC. <a href="https://piapro.net" target="_blank" rel="noopener" style="color:inherit">www.piapro.net</a></span>
+    </div>
+    <div class="row mic-row">
+      <select id="micSelect"><option value="">Default mic</option></select>
+      <span id="micStatus" class="mic-status">checking mic...</span>
+    </div>
+  </div>
+
+  <script src="static/hakko_avatar.js?v=2"></script>
+  <script src="static/lyta_avatar.js?v=5"></script>
+  <script src="static/lyta3d.js?v=5"></script>
+  <script src="static/cubism-sdk/Core/live2dcubismcore.min.js?v=5" defer></script>
+  <script type="module" src="static/lyta_live2d.js?v=6" defer></script>
+  <script type="module" src="static/widget.js?v=18" defer></script>
+</body>
+</html>
