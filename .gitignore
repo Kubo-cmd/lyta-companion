@@ -43,3 +43,8 @@ Thumbs.db
 # Python
 __pycache__/
 *.py[cod]
+
+# regenerable TTS output/cache — not committed
+assets/synthesized/web_*.wav
+assets/synthesized/tts_cache_*.wav
+assets/synthesized/.DS_Store
