@@ -13,7 +13,7 @@ LYTA runs entirely on your machine: a local LLM (via [Ollama](https://ollama.com
 - **Neural voice** — Kokoro-82M on Apple Silicon via MLX (~82M params, 24 kHz), with automatic fallback to the OS system voice. Japanese presets use macOS Kyoko.
 - **Lip-synced speech** — mouth movement follows the actual audio levels; TTS lip-sync always wins over face-drive mouth tracking while she speaks.
 - **Local brain** — any Ollama chat model (default `gemma2:9b`); persistent per-user memory stored in a local SQLite database.
-- **Multiple avatar modes** — Live2D, static image, hakko pet, and 3D, switchable in one click.
+- **Multiple avatar modes** — Live2D, static image, and 3D, switchable in one click.
 - **Kokoro voice presets** — bright English and Japanese voices via `lyta_bright`, `lyta_jp_bright`, `lyta_jp_emo`.
 
 ## Quick start
