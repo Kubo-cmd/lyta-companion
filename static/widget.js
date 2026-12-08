@@ -1063,9 +1063,7 @@
 
     // Avatar swap: click on the avatar circle to rotate through available portraits (LYTA mode only)
     const avatarPool = [
-      'assets/lyta_avatar.png?v=14',
-      'static/flux_301.png',
-      'static/flux_201.png',
+      'static/lyta_avatar_new.png',
     ];
     let avatarIndex = 0;
     function setAvatar(idx) {
