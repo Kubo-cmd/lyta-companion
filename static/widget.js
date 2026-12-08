@@ -219,12 +219,7 @@
         confused: 'var(--purple-dim)',
         neutral: 'var(--cyan)'
       };
-      // Hakko format uses minimal chrome; emotion is rendered via image filters only.
-      if (!avatar.classList.contains('hakko')) {
-        avatar.style.boxShadow = `0 0 24px ${map[emotion] || map.neutral}99`;
-      } else {
-        avatar.style.boxShadow = '';
-      }
+      avatar.style.boxShadow = `0 0 24px ${map[emotion] || map.neutral}99`;
       if (window.LYTA3D) window.LYTA3D.setEmotion(emotion);
       if (window.LYTALive2D) window.LYTALive2D.setEmotion(emotion);
     }
@@ -233,7 +228,7 @@
       isSpeaking = true;
       avatar.classList.add('speaking');
       const img = document.getElementById('avatarImage');
-      if (img && !avatar.classList.contains('hakko')) {
+      if (img) {
         img.classList.add('talking');
         img.style.transform = 'scale(1.14)';
       }
@@ -245,7 +240,7 @@
       isSpeaking = false;
       avatar.classList.remove('speaking');
       const img = document.getElementById('avatarImage');
-      if (img && !avatar.classList.contains('hakko')) {
+      if (img) {
         img.classList.remove('talking');
         img.style.transform = 'scale(1.08)';
       }
@@ -1004,7 +999,7 @@
 
     // LIVE2D is the chosen local animated face; static LYTA remains a one-click fallback.
     let avatarMode = localStorage.getItem('lyta_avatar_mode') || 'live2d';
-    const avatarModes = ['live2d', 'lyta', 'hakko', '3d'];
+    const avatarModes = ['live2d', 'lyta', '3d'];
     const avatarModeButtons = document.querySelectorAll('#avatarModeRow button');
 
     function setAvatarMode(mode) {
@@ -1014,18 +1009,14 @@
       avatarModeButtons.forEach(btn => {
         btn.classList.toggle('active', btn.dataset.mode === mode);
       });
-      // Show/hide static image, 3D canvas, and Hakko overlay
+      // Show/hide static image, 3D canvas, and the Live2D canvas
       const img = document.getElementById('avatarImage');
       const canvas = document.getElementById('avatarCanvas');
       const live2dCanvas = document.getElementById('live2dCanvas');
       const fallback = document.getElementById('fallbackFace');
       const avatarContainer = document.getElementById('avatarContainer');
-      avatar.classList.remove('hakko', 'webgl', 'live2d', 'lyta');
+      avatar.classList.remove('webgl', 'live2d', 'lyta');
 
-      // Clean up existing hakko
-      if (window.HakkoAvatar) {
-        try { window.HakkoAvatar.destroy(); } catch (e) {}
-      }
       // Hide all avatar renderers
       img.style.display = 'none';
       img.style.opacity = '0';
@@ -1033,10 +1024,6 @@
       canvas.classList.remove('visible');
       if (live2dCanvas) live2dCanvas.style.display = 'none';
       fallback.style.display = 'none';
-      if (avatarContainer.querySelector('.hakko-face-wrap')) {
-        const wrap = avatarContainer.querySelector('.hakko-face-wrap');
-        if (wrap) wrap.remove();
-      }
 
       if (mode === 'live2d') {
         avatar.classList.add('live2d');
@@ -1052,11 +1039,6 @@
             const c = document.getElementById('live2dCanvas');
             if (c && avatarMode === 'live2d' && window.LYTALive2D.ready) c.style.display = 'block';
           }).catch(() => {});
-        }
-      } else if (mode === 'hakko') {
-        avatar.classList.add('hakko');
-        if (window.HakkoAvatar) {
-          window.HakkoAvatar.init(avatarContainer);
         }
       } else if (mode === 'lyta') {
         avatar.classList.add('lyta');
@@ -1079,34 +1061,11 @@
     });
     setAvatarMode(avatarMode);
 
-    // Hook speaking/emotion state into HakkoAvatar
-    const _startSpeaking = startSpeaking;
-    const _stopSpeaking = stopSpeaking;
-    const _setEmotion = setEmotion;
-    window.startSpeaking = function() {
-      _startSpeaking();
-      if (window.HakkoAvatar) window.HakkoAvatar.setTalking(true);
-    };
-    window.stopSpeaking = function() {
-      _stopSpeaking();
-      if (window.HakkoAvatar) window.HakkoAvatar.setTalking(false);
-    };
-    window.setEmotion = function(e) {
-      _setEmotion(e);
-      if (window.HakkoAvatar) window.HakkoAvatar.setEmotion(e);
-    };
-
     // Avatar swap: click on the avatar circle to rotate through available portraits (LYTA mode only)
     const avatarPool = [
       'assets/lyta_avatar.png?v=14',
       'static/flux_301.png',
       'static/flux_201.png',
-      'static/hakko_105.png',
-      'static/hakko_102.png',
-      'static/hakko_104.png',
-      'static/hakko_106.png',
-      'static/hakko_101.png',
-      'static/hakko_103.png',
     ];
     let avatarIndex = 0;
     function setAvatar(idx) {
@@ -1157,11 +1116,6 @@
         setAvatar(avatarIndex);
       });
     }
-    if (avatarContainer && window.LYTA3D) {
-      // keep the 3D canvas hidden but still running as a backup if needed
-      window.LYTA3D.init(avatarContainer);
-    }
-
     let mouseX = 0, mouseY = 0;
     if (avatarContainer) {
       document.addEventListener('mousemove', (e) => {
@@ -1170,10 +1124,10 @@
         const cy = rect.top + rect.height / 2;
         mouseX = (e.clientX - cx) / (rect.width / 2);
         mouseY = (e.clientY - cy) / (rect.height / 2);
-        // Parallax tilt the anime image toward the cursor (skip Hakko mode to keep its own animation intact)
+        // Parallax tilt the anime image toward the cursor
         const avatar = document.getElementById('avatar');
         const img = document.getElementById('avatarImage');
-        if (avatar && img && !avatar.classList.contains('hakko')) {
+        if (avatar && img) {
           const rx = Math.max(-8, Math.min(8, mouseY * 8));
           const ry = Math.max(-8, Math.min(8, -mouseX * 8));
           const baseScale = isSpeaking ? 1.14 : 1.08;
@@ -1194,7 +1148,7 @@
       avatarContainer.addEventListener('mouseleave', () => {
         const avatar = document.getElementById('avatar');
         const img = document.getElementById('avatarImage');
-        if (avatar && !avatar.classList.contains('hakko')) {
+        if (avatar) {
           avatar.style.transform = '';
           if (img) img.style.transform = `scale(${isSpeaking ? 1.14 : 1.08})`;
         }
