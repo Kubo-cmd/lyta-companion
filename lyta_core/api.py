@@ -61,7 +61,7 @@ app.add_middleware(
 
 class ChatRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=1000)
-    model: str = "qwen2.5:3b-instruct"
+    model: str = "gemma2:9b"
     tts: bool = False
     voice: str = "miku"
     remember: bool = True
@@ -359,7 +359,7 @@ async def mcp_call_endpoint(req: MCPRequest):
 
 @app.get("/api/models")
 async def models():
-    return {"models": core.llm.list_models(), "default": "qwen2.5:3b-instruct"}
+    return {"models": core.llm.list_models(), "default": "gemma2:9b"}
 
 
 @app.get("/api/tts_voices")
@@ -385,7 +385,7 @@ async def voices_alias():
 @app.post("/api/voice_to_voice")
 async def voice_to_voice(
     audio: UploadFile = File(...),
-    model: str = Form("qwen2.5:3b-instruct"),
+    model: str = Form("gemma2:9b"),
     language: str = Form("en"),
     voice: str = Form("miku"),
     remember: bool = Form(True),

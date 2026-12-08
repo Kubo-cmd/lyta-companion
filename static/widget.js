@@ -174,7 +174,7 @@
     }
 
     function bindAvatarToSource(sourceNode) {
-      if (!playbackCtx || !window.LYTA3D) return;
+      if (!playbackCtx || (!window.LYTA3D && !window.LYTALive2D)) return;
       const analyser = playbackCtx.createAnalyser();
       analyser.fftSize = 64;
       analyser.smoothingTimeConstant = 0.5;
@@ -187,7 +187,8 @@
         let sum = 0;
         for (let i = 0; i < data.length; i++) sum += data[i];
         const level = sum / (data.length * 255);
-        window.LYTA3D.setAudioLevel(level);
+        if (window.LYTA3D) window.LYTA3D.setAudioLevel(level);
+        if (window.LYTALive2D) window.LYTALive2D.setAudioLevel(level);
         requestAnimationFrame(render);
       }
       render();
@@ -195,6 +196,7 @@
         stop() {
           active = false;
           if (window.LYTA3D) window.LYTA3D.setAudioLevel(0);
+          if (window.LYTALive2D) window.LYTALive2D.setAudioLevel(0);
         }
       };
     }
@@ -333,7 +335,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           prompt: prompt,
-          model: 'qwen2.5:3b-instruct',
+          model: 'gemma2:9b',
           tts: ttsCheck.checked,
           voice: currentApiVoice(),
           language: outputLanguage,
@@ -365,7 +367,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           prompt: prompt,
-          model: 'qwen2.5:3b-instruct',
+          model: 'gemma2:9b',
           language: outputLanguage,
           tts_language: ttsLanguage,
           remember: true
@@ -779,7 +781,7 @@
             const formData = new FormData();
             formData.append('audio', blob, 'recording.wav');
             formData.append('language', inputLanguage.startsWith('ja') ? 'ja' : 'en');
-            formData.append('model', 'qwen2.5:3b-instruct');
+            formData.append('model', 'gemma2:9b');
             formData.append('voice', currentApiVoice());
             formData.append('tts_language', ttsLanguage);
             formData.append('remember', 'true');
@@ -945,9 +947,15 @@
         const data = await res.json();
         if (data.memory && data.memory.length > 0) {
           chat.innerHTML = '';
+          let lastKey = null;
           for (const m of data.memory) {
+            const key = m.role + '|' + m.content;
+            if (key === lastKey) continue; // collapse consecutive duplicates
+            lastKey = key;
             addMsg(m.role === 'assistant' ? 'lyta' : 'you', m.content);
           }
+        } else {
+          addMsg('lyta', "Hihi~! I'm Miku. Type or speak and let's sing!");
         }
       } catch (e) {
         console.error('load memory error', e);
@@ -955,13 +963,13 @@
     }
     loadMemory();
 
-    // Default mode is HAKKO (new) — anime portrait format matching hakko_ai assets.
-    let avatarMode = localStorage.getItem('miku_avatar_mode') || 'miku';
-    const avatarModes = ['miku', 'hakko', '3d'];
+    // LIVE2D is the chosen local animated face; static MIKU remains a one-click fallback.
+    let avatarMode = localStorage.getItem('miku_avatar_mode') || 'live2d';
+    const avatarModes = ['live2d', 'miku', 'hakko', '3d'];
     const avatarModeButtons = document.querySelectorAll('#avatarModeRow button');
 
     function setAvatarMode(mode) {
-      mode = avatarModes.includes(mode) ? mode : 'miku';
+      mode = avatarModes.includes(mode) ? mode : 'live2d';
       avatarMode = mode;
       localStorage.setItem('miku_avatar_mode', mode);
       avatarModeButtons.forEach(btn => {
@@ -970,9 +978,10 @@
       // Show/hide static image, 3D canvas, and Hakko overlay
       const img = document.getElementById('avatarImage');
       const canvas = document.getElementById('avatarCanvas');
+      const live2dCanvas = document.getElementById('live2dCanvas');
       const fallback = document.getElementById('fallbackFace');
       const avatarContainer = document.getElementById('avatarContainer');
-      avatar.classList.remove('hakko', 'webgl');
+      avatar.classList.remove('hakko', 'webgl', 'live2d', 'miku');
 
       // Clean up existing hakko
       if (window.HakkoAvatar) {
@@ -983,18 +992,35 @@
       img.style.opacity = '0';
       canvas.style.display = 'none';
       canvas.classList.remove('visible');
+      if (live2dCanvas) live2dCanvas.style.display = 'none';
       fallback.style.display = 'none';
       if (avatarContainer.querySelector('.hakko-face-wrap')) {
         const wrap = avatarContainer.querySelector('.hakko-face-wrap');
         if (wrap) wrap.remove();
       }
 
-      if (mode === 'hakko') {
+      if (mode === 'live2d') {
+        avatar.classList.add('live2d');
+        img.style.display = 'none';
+        img.style.opacity = '0';
+        fallback.style.display = 'none';
+        const readyCanvas = document.getElementById('live2dCanvas');
+        if (readyCanvas && window.LYTALive2D && window.LYTALive2D.ready) {
+          readyCanvas.style.display = 'block';
+        }
+        if (window.LYTALive2D) {
+          window.LYTALive2D.init(avatarContainer).then(() => {
+            const c = document.getElementById('live2dCanvas');
+            if (c && avatarMode === 'live2d' && window.LYTALive2D.ready) c.style.display = 'block';
+          }).catch(() => {});
+        }
+      } else if (mode === 'hakko') {
         avatar.classList.add('hakko');
         if (window.HakkoAvatar) {
           window.HakkoAvatar.init(avatarContainer);
         }
       } else if (mode === 'miku') {
+        avatar.classList.add('miku');
         img.style.display = 'block';
         img.style.opacity = '1';
         img.style.transform = 'scale(1.08)';
@@ -1122,7 +1148,7 @@
           );
         }
         if (window.LYTALive2D && window.LYTALive2D.setTargetRot) {
-          window.LYTALive2D.setTargetRot(mouseX, mouseY);
+          window.LYTALive2D.setTargetRot((Math.max(-1, Math.min(1, mouseX)) + 1) / 2, (Math.max(-1, Math.min(1, mouseY)) + 1) / 2);
         }
       });
       // Reset when mouse leaves the avatar
