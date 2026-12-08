@@ -963,6 +963,45 @@
     }
     loadMemory();
 
+    // Face-drive: webcam (local MediaPipe) steers the Live2D avatar.
+    const faceToggleBtn = document.getElementById('faceToggle');
+    const faceVideoEl = document.getElementById('faceVideo');
+    let faceDriver = null;
+    let faceActive = false;
+    if (faceToggleBtn && faceVideoEl && window.LYTAFace) {
+      faceToggleBtn.addEventListener('click', async () => {
+        if (faceActive) {
+          faceDriver.stop();
+          faceActive = false;
+          faceToggleBtn.classList.remove('active-state');
+          faceVideoEl.classList.remove('on');
+          if (window.LYTALive2D) window.LYTALive2D.clearFacePose();
+          showBubble('Face drive off');
+          return;
+        }
+        faceToggleBtn.disabled = true;
+        try {
+          if (!faceDriver) {
+            faceDriver = new window.LYTAFace.FaceDriver({
+              video: faceVideoEl,
+              onPose: (pose) => { if (window.LYTALive2D) window.LYTALive2D.setFacePose(pose); },
+            });
+          }
+          await faceDriver.start();
+          faceActive = true;
+          faceToggleBtn.classList.add('active-state');
+          faceVideoEl.classList.add('on');
+          showBubble('Face drive on! Move your head~');
+        } catch (e) {
+          console.error('face drive start failed', e);
+          showBubble('Camera unavailable — face drive off');
+          if (faceDriver) faceDriver.stop();
+        } finally {
+          faceToggleBtn.disabled = false;
+        }
+      });
+    }
+
     // LIVE2D is the chosen local animated face; static MIKU remains a one-click fallback.
     let avatarMode = localStorage.getItem('miku_avatar_mode') || 'live2d';
     const avatarModes = ['live2d', 'miku', 'hakko', '3d'];

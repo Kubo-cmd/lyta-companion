@@ -49,11 +49,26 @@ class LYTAUserModel extends CubismUserModel {
     this._idParamMouthOpenY = id(CubismDefaultParameterId.ParamMouthOpenY);
     this._idParamBodyAngleX = id(CubismDefaultParameterId.ParamBodyAngleX);
     this._idParamBreath = id(CubismDefaultParameterId.ParamBreath);
+    this._idParamEyeLOpen = id(CubismDefaultParameterId.ParamEyeLOpen);
+    this._idParamEyeROpen = id(CubismDefaultParameterId.ParamEyeROpen);
+    this._facePose = null;
+    this._facePoseAt = 0;
+    this._faceSmooth = { yaw: 0, pitch: 0, eyeL: 1, eyeR: 1, mouth: 0 };
 
     this._tmpMatrix = new CubismMatrix44();
   }
 
   setLipSyncValue(v) { this._lipSyncValue = v; }
+
+  setFacePose(pose) {
+    this._facePose = pose;
+    this._facePoseAt = performance.now();
+  }
+
+  clearFacePose() {
+    this._facePose = null;
+    this._facePoseAt = 0;
+  }
 
   async loadAssets(gl, modelPath) {
     this._modelHomeDir = modelPath.substring(0, modelPath.lastIndexOf('/') + 1);
@@ -224,6 +239,28 @@ class LYTAUserModel extends CubismUserModel {
     m.setParameterValueById(this._idParamBodyAngleX, px * 10);
     m.setParameterValueById(this._idParamBreath, 0.5 + 0.5 * Math.sin(this._userTimeSeconds * 3));
     m.setParameterValueById(this._idParamMouthOpenY, this._lipSyncValue || 0);
+
+    // Face-drive override (webcam pose wins while fresh; TTS lip-sync wins the mouth).
+    if (this._facePose && performance.now() - this._facePoseAt < 1500) {
+      const fp = this._facePose, s = this._faceSmooth, k = 0.35;
+      const clamp1 = (v) => Math.max(-1, Math.min(1, Number(v) || 0));
+      const clamp01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
+      s.yaw += (clamp1(fp.yaw) - s.yaw) * k;
+      s.pitch += (clamp1(fp.pitch) - s.pitch) * k;
+      s.eyeL += (clamp01(fp.eyeL) - s.eyeL) * k;
+      s.eyeR += (clamp01(fp.eyeR) - s.eyeR) * k;
+      s.mouth += (clamp01(fp.mouth) - s.mouth) * k;
+      m.setParameterValueById(this._idParamAngleX, s.yaw * 30);
+      m.setParameterValueById(this._idParamAngleY, s.pitch * 30);
+      m.setParameterValueById(this._idParamBodyAngleX, s.yaw * 10);
+      m.setParameterValueById(this._idParamEyeBallX, s.yaw);
+      m.setParameterValueById(this._idParamEyeBallY, s.pitch);
+      m.setParameterValueById(this._idParamEyeLOpen, s.eyeL);
+      m.setParameterValueById(this._idParamEyeROpen, s.eyeR);
+      if ((this._lipSyncValue || 0) < 0.02) {
+        m.setParameterValueById(this._idParamMouthOpenY, s.mouth);
+      }
+    }
     for (const p of this._hiddenPartIndices) this._model.setPartOpacityByIndex(p, 0);
     this._model.update();
 
@@ -447,6 +484,14 @@ class LytaLive2D {
   setTargetRot(x, y) {
     this.mouseX = x;
     this.mouseY = y;
+  }
+
+  setFacePose(pose) {
+    if (this.ready && this.model) this.model.setFacePose(pose);
+  }
+
+  clearFacePose() {
+    if (this.ready && this.model) this.model.clearFacePose();
   }
 
   playMotion(group, no) {

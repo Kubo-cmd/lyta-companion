@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MIKU</title>
-  <link rel="stylesheet" href="static/widget.css?v=18">
+  <link rel="stylesheet" href="static/widget.css?v=20">
 </head>
 <body>
   <div class="titlebar">
@@ -65,7 +65,9 @@
         <button data-mode="miku">MIKU</button>
         <button data-mode="hakko">HAKKO</button>
         <button data-mode="3d">3D</button>
+        <button id="faceToggle" title="Drive Miku with your webcam (local MediaPipe)">📷 FACE</button>
       </div>
+      <video id="faceVideo" playsinline muted></video>
       <div class="speech-bubble" id="speechBubble"></div>
       <div class="emotion-label" id="emotionLabel">neutral</div>
     </div>
@@ -109,7 +111,8 @@
   <script src="static/lyta_avatar.js?v=5"></script>
   <script src="static/lyta3d.js?v=5"></script>
   <script src="static/cubism-sdk/Core/live2dcubismcore.min.js?v=5" defer></script>
-  <script type="module" src="static/lyta_live2d.js?v=20" defer></script>
-  <script type="module" src="static/widget.js?v=20" defer></script>
+  <script type="module" src="static/lyta_live2d.js?v=21" defer></script>
+  <script src="static/lyta_face.js?v=1"></script>
+  <script type="module" src="static/widget.js?v=21" defer></script>
 </body>
 </html>

@@ -64,3 +64,10 @@ Hiyori is Cubism's sample model (personal/local use OK; redistribution has terms
 - Proof: engine test 7.0s audio / 6.5s cold (model load), cache hits instant; HTTP `/api/speak` returned `engine: kokoro-mlx` (4.4s, 24 kHz); UI chat end-to-end with lip-sync riding the Kokoro WAV (talking flag seen, `/synth/web_*.wav` fetched).
 - Note: `misaki` needs its `[en]` extras (num2words etc.) or `misaki.en` import fails behind a generic message — check `import misaki.en` directly when diagnosing.
 - Still TODO: Phase 2 face-driving (MediaPipe), GPT-SoVITS cloned voice (weights not downloaded; CPU-slow), custom Live2D model beyond Hiyori sample, Kokoro Japanese voices if/when MLX pipeline supports them.
+
+## Update — Phase 2 face-driving DONE (2026-12-08, verified headless; webcam pending on-device)
+- Routed via LYTA semantic substrate (new concept row added there): existing Live2D engine path extended, no new subsystem.
+- `static/lyta_face.js`: pure `landmarksToPose` (468-pt FaceMesh → yaw/pitch/eyeL/eyeR/mouth, mirror-selfie convention) + `FaceDriver` (getUserMedia → vendored FaceLandmarker VIDEO mode → pose callback). MediaPipe tasks-vision 0.10.14 vendored locally (`static/vendor/mediapipe/`, ~22 MB: bundle + wasm + float16 model) — runs fully offline.
+- Engine: `setFacePose/clearFacePose`; override in `update()` after mouse/lip sets, smoothed (k=0.35), freshness window 1.5 s; face mouth yields to TTS lip-sync while speaking. Widget `#faceToggle` button + circular camera preview pip; denial shows bubble, no crash.
+- Proof: synthetic landmarks exact (neutral yaw 0 / eyes 1 / mouth 0.06; turn ±0.94; look-down pitch −0.72; closed-eye 0; mouth-open 1); engine core params at draw AngleX 25.5 / AngleY −12 / eyeL 0.2 / mouth 0.7 for pose {0.8,−0.4,0.2,0.9,0.7}, returns to 0 after clear; vendored MediaPipe CPU `detect()` OK offline; headless toggle → graceful "Camera unavailable". Real-camera steering needs user's on-device click-through (browser permission prompt).
+- Still TODO: GPT-SoVITS cloned voice, custom Live2D model, push commits (`af70c7b`, `03932fa`, face-drive) on approval.
