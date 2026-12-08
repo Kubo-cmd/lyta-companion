@@ -7,7 +7,7 @@
     const ttsCheck = document.getElementById('ttsCheck');
     const parrotCheck = document.getElementById('parrotCheck');
     const streamCheck = document.getElementById('streamCheck');
-    // PARROT MODE: Miku reads back what you type. Default ON.
+    // PARROT MODE: LYTA reads back what you type. Default ON.
     window.PARROT_MODE = parrotCheck ? parrotCheck.checked : true;
     if (parrotCheck) {
       parrotCheck.addEventListener('change', () => { window.PARROT_MODE = parrotCheck.checked; });
@@ -38,8 +38,8 @@
     let selectedDeviceId = '';
     let vadInterval = null;
     let bubbleTimer = null;
-    let currentVoice = 'miku';
-    let voiceCycle = ['miku_jp', 'miku', 'lyta_jp_emo'];
+    let currentVoice = 'lyta_bright';
+    let voiceCycle = ['lyta_jp_bright', 'lyta_bright', 'lyta_jp_emo'];
     let voiceIndex = 0;
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -130,7 +130,7 @@
     function addMsg(sender, text) {
       const div = document.createElement('div');
       div.className = 'msg ' + (sender === 'you' ? 'you' : 'lyta');
-      const label = sender === 'you' ? 'YOU' : 'MIKU';
+      const label = sender === 'you' ? 'YOU' : 'LYTA';
       const now = new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
       const msgId = Date.now().toString() + '-' + Math.floor(Math.random() * 1000);
       div.dataset.msgId = msgId;
@@ -301,13 +301,13 @@
     }
 
     function currentApiVoice() {
-      if (ttsLanguage !== 'ja') return 'miku';
+      if (ttsLanguage !== 'ja') return 'lyta_bright';
       if (voiceCycleCheck && voiceCycleCheck.checked) {
         currentVoice = voiceCycle[voiceIndex % voiceCycle.length];
         voiceIndex = (voiceIndex + 1) % voiceCycle.length;
         return currentVoice;
       }
-      return 'miku_jp';
+      return 'lyta_jp_bright';
     }
 
     const ttsCache = new Map(); // key: voice:text -> audio_url
@@ -415,7 +415,7 @@
     }
 
     async function sendParrot(prompt) {
-      // PARROT MODE: Miku reads back exactly what you type — no AI reply.
+      // PARROT MODE: LYTA reads back exactly what you type — no AI reply.
       const msgDiv = addMsg('lyta', prompt);
       setEmotion('happy');
       if (ttsCheck.checked) {
@@ -458,7 +458,7 @@
     let wakeRecognition = null;
     let wakeListening = false;
     let wakeRestartTimer = null;
-    const WAKE_WORDS = ['hey miku', 'miku', 'hi miku', 'miko', 'meeku'];
+    const WAKE_WORDS = ['hey lyta', 'lyta', 'hi lyta', 'lyta-chan'];
 
     let wakeErrorCount = 0;
     const WAKE_MAX_ERRORS = 5;
@@ -955,7 +955,7 @@
             addMsg(m.role === 'assistant' ? 'lyta' : 'you', m.content);
           }
         } else {
-          addMsg('lyta', "Hihi~! I'm Miku. Type or speak and let's sing!");
+          addMsg('lyta', "Hihi~! I'm LYTA. Type or speak and let's sing!");
         }
       } catch (e) {
         console.error('load memory error', e);
@@ -1002,15 +1002,15 @@
       });
     }
 
-    // LIVE2D is the chosen local animated face; static MIKU remains a one-click fallback.
-    let avatarMode = localStorage.getItem('miku_avatar_mode') || 'live2d';
-    const avatarModes = ['live2d', 'miku', 'hakko', '3d'];
+    // LIVE2D is the chosen local animated face; static LYTA remains a one-click fallback.
+    let avatarMode = localStorage.getItem('lyta_avatar_mode') || 'live2d';
+    const avatarModes = ['live2d', 'lyta', 'hakko', '3d'];
     const avatarModeButtons = document.querySelectorAll('#avatarModeRow button');
 
     function setAvatarMode(mode) {
       mode = avatarModes.includes(mode) ? mode : 'live2d';
       avatarMode = mode;
-      localStorage.setItem('miku_avatar_mode', mode);
+      localStorage.setItem('lyta_avatar_mode', mode);
       avatarModeButtons.forEach(btn => {
         btn.classList.toggle('active', btn.dataset.mode === mode);
       });
@@ -1020,7 +1020,7 @@
       const live2dCanvas = document.getElementById('live2dCanvas');
       const fallback = document.getElementById('fallbackFace');
       const avatarContainer = document.getElementById('avatarContainer');
-      avatar.classList.remove('hakko', 'webgl', 'live2d', 'miku');
+      avatar.classList.remove('hakko', 'webgl', 'live2d', 'lyta');
 
       // Clean up existing hakko
       if (window.HakkoAvatar) {
@@ -1058,12 +1058,12 @@
         if (window.HakkoAvatar) {
           window.HakkoAvatar.init(avatarContainer);
         }
-      } else if (mode === 'miku') {
-        avatar.classList.add('miku');
+      } else if (mode === 'lyta') {
+        avatar.classList.add('lyta');
         img.style.display = 'block';
         img.style.opacity = '1';
         img.style.transform = 'scale(1.08)';
-        img.src = 'assets/official_miku_headshot.png?v=1';
+        img.src = 'assets/lyta_avatar_original.png?v=1';
       } else if (mode === '3d') {
         avatar.classList.add('webgl');
         canvas.style.display = 'block';

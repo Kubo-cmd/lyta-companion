@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MIKU</title>
+  <title>LYTA</title>
   <link rel="stylesheet" href="static/widget.css?v=20">
 </head>
 <body>
   <div class="titlebar">
-    <div class="left">♪ HATSUNE MIKU</div>
+    <div class="left">♪ LYTA</div>
     <div class="right">
       <button id="minBtn" title="Minimize">─</button>
       <button id="closeBtn" title="Close">✕</button>
@@ -23,7 +23,7 @@
         <div class="anime-sparkle"></div>
         <div class="idol-reflection"></div>
         <div class="avatar-container" id="avatarContainer">
-          <img id="avatarImage" src="assets/official_miku_headshot.png?v=1" alt="Hatsune Miku" />
+          <img id="avatarImage" src="assets/lyta_avatar_original.png?v=1" alt="LYTA" />
           <canvas class="lyta-gl" id="avatarCanvas" style="display:none"></canvas>
           <svg id="fallbackFace" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="display:none">
             <defs>
@@ -62,10 +62,10 @@
       </div>
       <div class="avatar-mode-row" id="avatarModeRow">
         <button class="active" data-mode="live2d">LIVE2D</button>
-        <button data-mode="miku">MIKU</button>
+        <button data-mode="lyta">LYTA</button>
         <button data-mode="hakko">HAKKO</button>
         <button data-mode="3d">3D</button>
-        <button id="faceToggle" title="Drive Miku with your webcam (local MediaPipe)">📷 FACE</button>
+        <button id="faceToggle" title="Drive LYTA with your webcam (local MediaPipe)">📷 FACE</button>
       </div>
       <video id="faceVideo" playsinline muted></video>
       <div class="speech-bubble" id="speechBubble"></div>
@@ -78,7 +78,7 @@
     </div>
   </div>
 
-  <div class="loading" id="loading">Miku is thinking...</div>
+  <div class="loading" id="loading">LYTA is thinking...</div>
   <div class="input-area">
     <div class="row">
       <input id="input" type="text" placeholder="Type in English..." autocomplete="off">
@@ -91,7 +91,7 @@
     </div>
     <div class="row">
       <label class="toggle"><input type="checkbox" id="ttsCheck" checked> TTS</label>
-      <label class="toggle"><input type="checkbox" id="parrotCheck" title="Miku reads back what you type — no AI reply"> Echo</label>
+      <label class="toggle"><input type="checkbox" id="parrotCheck" title="LYTA reads back what you type — no AI reply"> Echo</label>
       <label class="toggle"><input type="checkbox" id="streamCheck" checked> Stream</label>
       <label class="toggle"><input type="checkbox" id="v2vCheck" checked> V2V</label>
       <label class="toggle"><input type="checkbox" id="topCheck"> Pin</label>

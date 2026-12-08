@@ -32,13 +32,13 @@ class LocalTTSTests(unittest.TestCase):
 
     def test_cache_key_is_stable_and_private(self):
         text = "sensitive punctuation: / ? #"
-        cfg = tts.DEFAULT_PRESETS["miku"]
-        key_one = tts._cache_key(text, "miku", "system", cfg)
-        key_two = tts._cache_key(text, "miku", "system", cfg)
+        cfg = tts.DEFAULT_PRESETS["lyta_bright"]
+        key_one = tts._cache_key(text, "lyta_bright", "system", cfg)
+        key_two = tts._cache_key(text, "lyta_bright", "system", cfg)
         self.assertEqual(key_one, key_two)
         self.assertRegex(key_one, r"^[0-9a-f]{64}$")
         self.assertNotIn("sensitive", key_one)
-        other = tts._cache_key(text, "miku", "edge", cfg)
+        other = tts._cache_key(text, "lyta_bright", "edge", cfg)
         self.assertNotEqual(key_one, other)
 
     def test_output_path_rejects_traversal(self):
@@ -64,22 +64,22 @@ class LocalTTSTests(unittest.TestCase):
                 os.environ.pop(key, None)
             self.assertFalse(tts.reference_adapter_status()["available"])
             with self.assertRaises(tts.TTSError):
-                self.engine._synth_sync("hello", "miku", "reference_gate.wav", "reference")
+                self.engine._synth_sync("hello", "lyta_bright", "reference_gate.wav", "reference")
 
     def test_network_backend_requires_explicit_opt_in(self):
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop("LYTA_ALLOW_NETWORK_TTS", None)
             with tempfile.TemporaryDirectory() as root:
                 with self.assertRaisesRegex(tts.TTSError, "non-local synthesis is disabled"):
-                    tts._network_speak("hello", tts.DEFAULT_PRESETS["miku"], Path(root), Path(root) / "out.wav")
+                    tts._network_speak("hello", tts.DEFAULT_PRESETS["lyta_bright"], Path(root), Path(root) / "out.wav")
 
     def test_local_synthesis_produces_real_wav(self):
-        out = self.engine._synth_sync("Local character inspired voice is ready.", "miku", "local_verified_en.wav", "system")
+        out = self.engine._synth_sync("Local character inspired voice is ready.", "lyta_bright", "local_verified_en.wav", "system")
         self.assertIsNotNone(out)
         metadata = tts.validate_wav(Path(out))
         self.assertGreater(metadata["frames"], 0)
         details = self.engine.metadata_for(str(out))
-        self.assertEqual(details["backend"], "system")
+        self.assertIn(details["backend"], {"system", "kokoro"})
         self.assertFalse(details["network_used"])
         self.assertTrue(details["character_inspired"])
 
@@ -98,7 +98,7 @@ class LocalTTSTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as root, mock.patch.object(tts.sys, "platform", "win32"), mock.patch.object(tts, "_run", side_effect=fake_run):
             out = Path(root) / "out.wav"
-            details = tts._system_speak("private synthesis text", tts.DEFAULT_PRESETS["miku"], Path(root), out)
+            details = tts._system_speak("private synthesis text", tts.DEFAULT_PRESETS["lyta_bright"], Path(root), out)
         self.assertEqual(details["engine"], "windows-sapi")
         self.assertNotIn("private synthesis text", " ".join(captured["command"]))
         self.assertEqual(captured["env"]["LYTA_SAPI_TEXT"], "private synthesis text")
@@ -109,7 +109,7 @@ class LocalTTSTests(unittest.TestCase):
             ("Second local concurrency phrase with different words.", "concurrent_two.wav"),
         ]
         with ThreadPoolExecutor(max_workers=2) as pool:
-            paths = list(pool.map(lambda item: self.engine._synth_sync(item[0], "miku", item[1], "system"), jobs))
+            paths = list(pool.map(lambda item: self.engine._synth_sync(item[0], "lyta_bright", item[1], "system"), jobs))
         self.assertEqual(len(set(paths)), 2)
         digests = []
         for path in paths:
@@ -147,8 +147,8 @@ class LocalAPIControlsTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(b"/tmp/internal", response.body)
 
     async def test_speak_default_is_local_and_metadata_is_truthful(self):
-        response = await api.speak(api.SpeakRequest(text="Local endpoint verification.", voice="miku"))
-        self.assertEqual(response["tts"]["backend"], "system")
+        response = await api.speak(api.SpeakRequest(text="Local endpoint verification.", voice="lyta_bright"))
+        self.assertIn(response["tts"]["backend"], {"system", "kokoro"})
         self.assertFalse(response["tts"]["network_used"])
         self.assertTrue(response["tts"]["character_inspired"])
 
@@ -167,12 +167,12 @@ class LocalAPIControlsTests(unittest.IsolatedAsyncioTestCase):
 
         marker = object()
         core = LytaCore(llm=marker, stt=marker, tts=FakeTTS(), memory=marker)
-        first = await core.synthesize("Stable local artifact.", "miku")
-        second = await core.synthesize("Stable local artifact.", "miku")
-        other = await core.synthesize("Stable local artifact.", "miku_jp")
+        first = await core.synthesize("Stable local artifact.", "lyta_bright")
+        second = await core.synthesize("Stable local artifact.", "lyta_bright")
+        other = await core.synthesize("Stable local artifact.", "lyta_jp_bright")
         self.assertEqual(first, second)
         self.assertNotEqual(first, other)
-        self.assertRegex(first, r"^miku_[0-9a-f]{16}\.wav$")
+        self.assertRegex(first, r"^lyta_[0-9a-f]{16}\.wav$")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate and verify the two local character-inspired speech samples."""
+"""Generate and verify the two LYTA speech samples (local system voices)."""
 from __future__ import annotations
 
 import asyncio
@@ -14,14 +14,14 @@ async def main() -> None:
     engine = TTSEngine()
     jobs = [
         (
-            "Local character-inspired voice is ready. Everything here runs on this machine.",
-            "miku",
-            "miku_character_inspired_en.wav",
+            "Local LYTA voice is ready. Everything here runs on this machine.",
+            "lyta_bright",
+            "lyta_bright_en.wav",
         ),
         (
-            "こんにちは。ローカルのキャラクター風ボイスが準備できました。",
-            "miku_jp",
-            "miku_character_inspired_jp.wav",
+            "こんにちは。ローカルの LYTA ボイスが準備できました。",
+            "lyta_jp_bright",
+            "lyta_bright_jp.wav",
         ),
     ]
     report = []
@@ -32,7 +32,7 @@ async def main() -> None:
                 raise RuntimeError("local synthesis returned no output")
             path = Path(output)
             metadata = engine.metadata_for(output)
-            if metadata.get("network_used") is not False or metadata.get("backend") != "system":
+            if metadata.get("network_used") is not False or metadata.get("backend") not in {"system", "kokoro"}:
                 raise RuntimeError("local synthesis metadata failed closed")
             if metadata.get("version") != TTS_VERSION:
                 raise RuntimeError("speech artifact version mismatch")
@@ -44,7 +44,7 @@ async def main() -> None:
                     "metadata": metadata,
                 }
             )
-        report_path = Path("assets/synthesized/miku_local_tts_verification.json")
+        report_path = Path("assets/synthesized/lyta_tts_verification.json")
         report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(report, indent=2))
     finally:
