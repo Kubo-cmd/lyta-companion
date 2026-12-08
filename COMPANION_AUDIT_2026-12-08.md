@@ -56,3 +56,11 @@ Hiyori is Cubism's sample model (personal/local use OK; redistribution has terms
 - Echo (parrot) default OFF: AI chat is now first-run default; Echo toggle re-enables read-back mode. End-to-end UI test: message → gemma2:9b reply "Hello, Producer!" → TTS playback (talking flag seen) → lip-sync → memory persisted.
 - hakko-model-pipeline: `curate_data.py` paths now script-relative (`data/raw`, `data/curated`); runs from any cwd (4 clean docs). Training phases still not built (later side-quest).
 - Still TODO: Phase 2 face-driving (MediaPipe), Phase 3 voice upgrade (Kokoro eval; GPT-SoVITS weights not downloaded), custom Live2D model beyond Hiyori sample.
+
+## Update — Phase 3 voice DONE (2026-12-08, verified live)
+- Kokoro-82M (bf16) via MLX-Audio 0.6.10 + misaki[en] in `sovits_venv`; model `mlx-community/Kokoro-82M-bf16`, voice `af_heart`, peak-normalized to 0.9.
+- New `kokoro` backend in `lyta_core/tts.py` (`_kokoro_speak`, lazy singleton model). English `system` requests resolve to Kokoro by default; any Kokoro failure falls back to macOS `say` with `fallback_from` metadata. Japanese presets stay on system voices (Kokoro MLX pipeline is English-only here).
+- Knobs: `LYTA_TTS_BACKEND=system` disables Kokoro; `LYTA_KOKORO_VOICE`, `LYTA_KOKORO_SPEED`, `LYTA_KOKORO_MODEL` override voice/model.
+- Proof: engine test 7.0s audio / 6.5s cold (model load), cache hits instant; HTTP `/api/speak` returned `engine: kokoro-mlx` (4.4s, 24 kHz); UI chat end-to-end with lip-sync riding the Kokoro WAV (talking flag seen, `/synth/web_*.wav` fetched).
+- Note: `misaki` needs its `[en]` extras (num2words etc.) or `misaki.en` import fails behind a generic message — check `import misaki.en` directly when diagnosing.
+- Still TODO: Phase 2 face-driving (MediaPipe), GPT-SoVITS cloned voice (weights not downloaded; CPU-slow), custom Live2D model beyond Hiyori sample, Kokoro Japanese voices if/when MLX pipeline supports them.
