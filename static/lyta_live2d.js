@@ -456,7 +456,6 @@ class LytaLive2D {
     if (!this.ready && avatar) {
       avatar.classList.toggle('speaking', active);
       // Preserve avatar mode classes; don't let the fallback override them.
-      if (avatar.className.includes('hakko')) avatar.classList.add('hakko');
       if (avatar.className.includes('webgl')) avatar.classList.add('webgl');
     }
     if (this.ready && this.model) {
@@ -475,11 +474,9 @@ class LytaLive2D {
     const avatar = document.getElementById('avatar');
     if (!this.ready && avatar) {
       const moods = ['neutral','love','happy','angry','sad','surprised','tired','confused'];
-      const wasHakko = avatar.classList.contains('hakko');
       const wasWebgl = avatar.classList.contains('webgl');
       moods.forEach(m => avatar.classList.remove(m));
       avatar.classList.add(emotion);
-      if (wasHakko) avatar.classList.add('hakko');
       if (wasWebgl) avatar.classList.add('webgl');
     }
   }
