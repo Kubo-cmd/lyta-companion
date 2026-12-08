@@ -48,3 +48,17 @@ __pycache__/
 assets/synthesized/web_*.wav
 assets/synthesized/tts_cache_*.wav
 assets/synthesized/.DS_Store
+
+# Local-only artifacts (never published)
+relics/
+windows_pack/
+COMPANION_AUDIT*.md
+assets/synthesized/
+static/vendor/
+static/models/
+kokoro_proof.wav
+assets/miku_avatar.png
+assets/official_miku_*
+assets/lyta_avatar.png
+assets/lyta_avatar_pink.png
+assets/lyta_avatar_v*.png
