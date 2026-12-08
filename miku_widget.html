@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MIKU</title>
-  <link rel="stylesheet" href="static/widget.css?v=16">
+  <link rel="stylesheet" href="static/widget.css?v=18">
 </head>
 <body>
   <div class="titlebar">
@@ -61,7 +61,8 @@
         </div>
       </div>
       <div class="avatar-mode-row" id="avatarModeRow">
-        <button class="active" data-mode="miku">MIKU</button>
+        <button class="active" data-mode="live2d">LIVE2D</button>
+        <button data-mode="miku">MIKU</button>
         <button data-mode="hakko">HAKKO</button>
         <button data-mode="3d">3D</button>
       </div>
@@ -70,10 +71,6 @@
     </div>
     <div class="chat-pane">
       <div class="chat" id="chat">
-        <div class="msg lyta">
-          <div class="label">MIKU <span class="time"></span></div>
-          Hihi~! I'm Miku. Type or speak and let's sing!
-        </div>
       </div>
       <div class="terminal-pane" id="terminalPane"></div>
     </div>
@@ -92,7 +89,7 @@
     </div>
     <div class="row">
       <label class="toggle"><input type="checkbox" id="ttsCheck" checked> TTS</label>
-      <label class="toggle"><input type="checkbox" id="parrotCheck" checked title="Miku reads back what you type — no AI reply"> Echo</label>
+      <label class="toggle"><input type="checkbox" id="parrotCheck" title="Miku reads back what you type — no AI reply"> Echo</label>
       <label class="toggle"><input type="checkbox" id="streamCheck" checked> Stream</label>
       <label class="toggle"><input type="checkbox" id="v2vCheck" checked> V2V</label>
       <label class="toggle"><input type="checkbox" id="topCheck"> Pin</label>
@@ -112,7 +109,7 @@
   <script src="static/lyta_avatar.js?v=5"></script>
   <script src="static/lyta3d.js?v=5"></script>
   <script src="static/cubism-sdk/Core/live2dcubismcore.min.js?v=5" defer></script>
-  <script type="module" src="static/lyta_live2d.js?v=6" defer></script>
-  <script type="module" src="static/widget.js?v=18" defer></script>
+  <script type="module" src="static/lyta_live2d.js?v=20" defer></script>
+  <script type="module" src="static/widget.js?v=20" defer></script>
 </body>
 </html>

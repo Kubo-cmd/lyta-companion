@@ -14,8 +14,9 @@ import { CubismUserModel } from './cubism-sdk/Framework/dist/model/cubismusermod
 import { CubismMatrix44 } from './cubism-sdk/Framework/dist/math/cubismmatrix44.js';
 import { CubismString } from './cubism-sdk/Framework/dist/utils/cubismstring.js';
 import { CubismEyeBlink } from './cubism-sdk/Framework/dist/effect/cubismeyeblink.js';
-import { CubismBreath } from './cubism-sdk/Framework/dist/effect/cubismbreath.js';
+import { CubismBreath, BreathParameterData } from './cubism-sdk/Framework/dist/effect/cubismbreath.js';
 import { CubismDefaultParameterId } from './cubism-sdk/Framework/dist/cubismdefaultparameterid.js';
+import { csmVector } from './cubism-sdk/Framework/dist/type/csmvector.js';
 
 const DEFAULT_MODEL = 'static/models/hiyori/Hiyori.model3.json';
 
@@ -31,12 +32,14 @@ class LYTAUserModel extends CubismUserModel {
     this._textures = [];
     this._motions = new Map();
     this._expressions = new Map();
+    this._hiddenPartIndices = [];
     this._idleGroup = 'Idle';
     this._talkGroup = 'Talk';
     this._userTimeSeconds = 0.0;
 
-    this._eyeBlinkIds = [];
-    this._lipSyncIds = [id(CubismDefaultParameterId.ParamMouthOpenY)];
+    this._eyeBlinkIds = new csmVector();
+    this._lipSyncIds = new csmVector();
+    this._lipSyncIds.pushBack(id(CubismDefaultParameterId.ParamMouthOpenY));
 
     this._idParamAngleX = id(CubismDefaultParameterId.ParamAngleX);
     this._idParamAngleY = id(CubismDefaultParameterId.ParamAngleY);
@@ -60,7 +63,7 @@ class LYTAUserModel extends CubismUserModel {
     const mocPath = this._modelHomeDir + this._modelSetting.getModelFileName();
     const mocBuf = await fetch(mocPath).then(r => r.arrayBuffer());
     this.loadModel(mocBuf, mocBuf.byteLength);
-    this._modelMatrix.setCenterPosition(0, 0);
+    { const a = this._modelMatrix.getArray(); a[0] = 3.0; a[5] = 3.0; a[12] = 0; a[13] = -0.8; }
 
     this.createRenderer(1);
     this._renderer.startUp(gl);
@@ -90,6 +93,13 @@ class LYTAUserModel extends CubismUserModel {
     }
 
     this._breath = CubismBreath.create();
+    const breathParams = new csmVector();
+    breathParams.pushBack(new BreathParameterData(this._idParamAngleX, 0.0, 15.0, 2.0, 0.5));
+    breathParams.pushBack(new BreathParameterData(this._idParamAngleY, 0.0, 10.0, 3.0, 0.5));
+    breathParams.pushBack(new BreathParameterData(id(CubismDefaultParameterId.ParamAngleZ), 0.0, 10.0, 3.0, 0.5));
+    breathParams.pushBack(new BreathParameterData(this._idParamBodyAngleX, 0.0, 4.0, 3.0, 0.5));
+    breathParams.pushBack(new BreathParameterData(this._idParamBreath, 0.5, 0.5, 2.0, 1.0));
+    this._breath.setParameters(breathParams);
 
     const texCount = this._modelSetting.getTextureCount();
     for (let i = 0; i < texCount; i++) {
@@ -111,16 +121,25 @@ class LYTAUserModel extends CubismUserModel {
     this._renderer.setIsCulling(false);
 
     this._setupMotionGroups();
+    if (this._model) {
+      for (let i = 0; i < this._model.getDrawableCount(); i++) {
+        const nm = this._model.getDrawableId(i)?.getString?.()?.s || '';
+        if (nm.startsWith('HitArea')) {
+          const p = this._model.getDrawableParentPartIndex(i);
+          if (!this._hiddenPartIndices.includes(p)) this._hiddenPartIndices.push(p);
+        }
+      }
+    }
     return this;
   }
 
   _setupEyeBlinkIds() {
     if (!this._modelSetting || !this._model) return;
-    const ids = [];
+    const ids = new csmVector();
     for (let i = 0; i < this._modelSetting.getEyeBlinkParameterCount(); i++) {
-      ids.push(this._modelSetting.getEyeBlinkParameterId(i));
+      ids.pushBack(this._modelSetting.getEyeBlinkParameterId(i));
     }
-    if (ids.length > 0) {
+    if (ids.getSize() > 0) {
       this._eyeBlinkIds = ids;
       this._eyeBlink = CubismEyeBlink.create(this._modelSetting);
     }
@@ -128,11 +147,11 @@ class LYTAUserModel extends CubismUserModel {
 
   _setupLipSyncIds() {
     if (!this._modelSetting || !this._model) return;
-    const ids = [];
+    const ids = new csmVector();
     for (let i = 0; i < this._modelSetting.getLipSyncParameterCount(); i++) {
-      ids.push(this._modelSetting.getLipSyncParameterId(i));
+      ids.pushBack(this._modelSetting.getLipSyncParameterId(i));
     }
-    if (ids.length > 0) this._lipSyncIds = ids;
+    if (ids.getSize() > 0) this._lipSyncIds = ids;
   }
 
   _setupMotionGroups() {
@@ -205,13 +224,16 @@ class LYTAUserModel extends CubismUserModel {
     m.setParameterValueById(this._idParamBodyAngleX, px * 10);
     m.setParameterValueById(this._idParamBreath, 0.5 + 0.5 * Math.sin(this._userTimeSeconds * 3));
     m.setParameterValueById(this._idParamMouthOpenY, this._lipSyncValue || 0);
+    for (const p of this._hiddenPartIndices) this._model.setPartOpacityByIndex(p, 0);
+    this._model.update();
 
-    if (!this._motionManager.isPlaying() && this._idleGroup) {
+    if (this._motionManager.isFinished() && this._idleGroup) {
       this.playIdle();
     }
   }
 
   draw(canvas) {
+    if (!this._model || !this._renderer) return;
     const w = canvas.width;
     const h = canvas.height;
     const aspect = w / h;
@@ -226,6 +248,7 @@ class LYTAUserModel extends CubismUserModel {
       m.multiplyByMatrix(this._modelMatrix);
     }
     this._renderer.setMvpMatrix(m);
+    this._renderer.setRenderState(null, [0, 0, w, h]);
     this._renderer.drawModel();
   }
 }
@@ -261,10 +284,15 @@ class LytaLive2D {
     this.lastTime = 0;
     this.mouseX = 0.5;
     this.mouseY = 0.5;
+    this.audioLevel = 0;
+    this._lipLevel = 0;
+    this._initializing = false;
     this.fallbackLoop = false;
   }
 
   async init(container) {
+    if (this.ready || this._initializing) return;
+    this._initializing = true;
     this.container = container;
     const modelPath = localStorage.getItem('lyta_live2d_model') || DEFAULT_MODEL;
     try {
@@ -285,8 +313,10 @@ class LytaLive2D {
       this.canvas.height = Math.floor(size * dpr);
       this.canvas.style.width = '100%';
       this.canvas.style.height = '100%';
+      this.canvas.style.position = 'absolute';
+      this.canvas.style.inset = '0';
       this.canvas.style.borderRadius = '50%';
-      this.canvas.style.display = 'none';  // keep hidden: static avatar is the primary face
+      this.canvas.style.display = 'none';
       this.canvas.id = 'live2dCanvas';
       if (!this.canvas.parentNode) this.container.appendChild(this.canvas);
       this.gl = setupWebGL(this.canvas);
@@ -296,20 +326,23 @@ class LytaLive2D {
       this.model = model;
       this.ready = true;
 
+      const avatarEl = document.getElementById('avatar');
+      const showLive2D = !!(avatarEl && avatarEl.classList.contains('live2d'));
       const img = document.getElementById('avatarImage');
       if (img) {
-        // Static anime avatar is the primary face; keep Live2D canvas hidden behind it.
-        img.style.display = 'block';
-        img.style.opacity = '1';
-        img.style.zIndex = '3';
+        img.style.opacity = showLive2D ? '0' : '1';
+        img.style.zIndex = showLive2D ? '1' : '3';
       }
-      this.canvas.style.zIndex = '1';
+      this.canvas.style.display = showLive2D ? 'block' : 'none';
+      this.canvas.style.zIndex = showLive2D ? '3' : '1';
       this.canvas.classList.add('ready');
       this._startLoop();
       model.playIdle();
     } catch (e) {
       console.warn('[LYTA.Live2D] failed to init, using fallback:', e);
       this._useFallback();
+    } finally {
+      this._initializing = false;
     }
   }
 
@@ -352,11 +385,16 @@ class LytaLive2D {
   _startLoop() {
     this.lastTime = performance.now();
     const loop = (now) => {
+      this.animFrame = requestAnimationFrame(loop);
       const dt = Math.min((now - this.lastTime) / 1000, 0.1);
       this.lastTime = now;
       if (this.ready && this.model) {
-        const lv = this.talking ? 0.35 + 0.45 * Math.abs(Math.sin(now * 0.015)) : 0.0;
-        this.model.setLipSyncValue(lv);
+        const measured = this.talking ? Math.min(1, (this.audioLevel || 0) * 2.4) : 0;
+        const synthetic = this.talking && measured < 0.03 ? 0.28 + 0.22 * Math.abs(Math.sin(now * 0.015)) : 0;
+        const target = Math.max(measured, synthetic);
+        this._lipLevel += (target - this._lipLevel) * 0.35;
+        if (!this.talking) this._lipLevel *= 0.8;
+        this.model.setLipSyncValue(this._lipLevel);
         this.model.update(dt, this.mouseX, this.mouseY);
         this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
         this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -364,7 +402,6 @@ class LytaLive2D {
         this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT);
         this.model.draw(this.canvas);
       }
-      this.animFrame = requestAnimationFrame(loop);
     };
     this.animFrame = requestAnimationFrame(loop);
   }
@@ -385,7 +422,12 @@ class LytaLive2D {
 
   setEmotion(emotion) {
     this.emotion = emotion;
-    if (this.ready && this.model) this.model.setExpression(emotion);
+    if (this.ready && this.model) {
+      this.model.setExpression(emotion);
+      const motions = { neutral: 0, happy: 1, love: 2, surprised: 4, sad: 5, angry: 6, tired: 7, confused: 8 };
+      const idx = motions[emotion];
+      if (idx !== undefined) this.model.startMotion('Idle', idx, 2).catch(() => {});
+    }
     const avatar = document.getElementById('avatar');
     if (!this.ready && avatar) {
       const moods = ['neutral','love','happy','angry','sad','surprised','tired','confused'];
@@ -396,6 +438,10 @@ class LytaLive2D {
       if (wasHakko) avatar.classList.add('hakko');
       if (wasWebgl) avatar.classList.add('webgl');
     }
+  }
+
+  setAudioLevel(level) {
+    this.audioLevel = Math.max(0, Math.min(1, Number(level) || 0));
   }
 
   setTargetRot(x, y) {

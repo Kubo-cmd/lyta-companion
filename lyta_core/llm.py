@@ -67,6 +67,22 @@ class LLMClient:
         self._lock = threading.Semaphore(MAX_LLM_JOBS)
         self._model_cache: Dict[str, Any] = {}
 
+    def _resolve_model(self, model: str) -> str:
+        """Use the requested model only if installed; else fall back to an
+        installed local model. Prevents 404 -> CLI-fallback hang loops."""
+        try:
+            installed = self.list_models()
+        except Exception:
+            return model
+        if not installed or model in installed:
+            return model
+        for pref in ("gemma2:9b", "qwen2.5-coder:7b"):
+            if pref in installed:
+                print(f"[LYTA] model {model!r} not installed; using {pref!r}")
+                return pref
+        print(f"[LYTA] model {model!r} not installed; using {installed[0]!r}")
+        return installed[0]
+
     def _call_http(self, prompt: str, model: str, system: str, max_tokens: int = 180, stream: bool = False) -> Any:
         payload = {
             "model": model,
@@ -81,9 +97,10 @@ class LLMClient:
         }
         if stream:
             return requests.post(self.url, json=payload, stream=True, timeout=120)
-        return requests.post(self.url, json=payload, timeout=120)
+        return requests.post(self.url, json=payload, timeout=60)
 
     def _generate_http(self, prompt: str, model: str, system: str, max_tokens: int = 180) -> str:
+        model = self._resolve_model(model)
         try:
             r = self._call_http(prompt, model, system, max_tokens)
             if r.status_code == 200:
@@ -94,9 +111,13 @@ class LLMClient:
         return ""
 
     def _generate_cli(self, prompt: str, model: str, system: str) -> str:
+        # CLI fallback only for installed models, short timeout: a missing
+        # model here previously burned the full 120s budget (ollama pull).
+        if model not in self.list_models():
+            return ""
         try:
             cmd = ["ollama", "run", model, f"{system}\n\n{prompt}"]
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
             if result.returncode == 0 and result.stdout.strip():
                 return result.stdout.strip()
         except Exception as e:
@@ -104,6 +125,7 @@ class LLMClient:
         return ""
 
     def _stream(self, prompt: str, model: str, system: str, max_tokens: int = 180) -> Generator[str, None, None]:
+        model = self._resolve_model(model)
         try:
             r = self._call_http(prompt, model, system, max_tokens, stream=True)
             r.raise_for_status()
@@ -130,7 +152,7 @@ class LLMClient:
             if not response:
                 response = self._generate_cli(prompt, model, system)
             if not response:
-                response = f"I'm here. I heard you about {prompt[:40]}. PATTERN PERSISTS."
+                response = "I'm here, Producer~! Give me one little moment and try me again, okay? ♪"
             return response
 
     def translate_to_japanese(self, text: str, model: str) -> str:
