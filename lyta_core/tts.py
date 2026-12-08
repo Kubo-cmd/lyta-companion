@@ -20,24 +20,24 @@ import numpy as np
 
 from .config import OUTPUT_DIR, MAX_TTS_JOBS, find_ffmpeg
 
-TTS_VERSION = "local-character-v3"
+TTS_VERSION = "lyta-tts-v1"
 TTS_TIMEOUT_SECONDS = int(os.environ.get("LYTA_TTS_TIMEOUT", "30"))
 MAX_TTS_TEXT = int(os.environ.get("LYTA_TTS_MAX_TEXT", "500"))
 SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 
 DEFAULT_PRESETS = {
     "lyta": {"system_voice": "Samantha", "rate": 210, "language": "en"},
-    "miku": {"system_voice": "Flo", "rate": 235, "language": "en"},
+    "lyta_bright": {"system_voice": "Flo", "rate": 235, "language": "en"},
     "lyta_jp": {"system_voice": "Kyoko", "rate": 205, "language": "ja"},
-    "miku_jp": {"system_voice": "Kyoko", "rate": 235, "language": "ja"},
+    "lyta_jp_bright": {"system_voice": "Kyoko", "rate": 235, "language": "ja"},
     "lyta_jp_emo": {"system_voice": "Kyoko", "rate": 185, "language": "ja"},
 }
 
 VOICE_LABELS = {
     "lyta": "Local calm",
-    "miku": "Character-inspired bright",
+    "lyta_bright": "Bright & sparkly",
     "lyta_jp": "Local Japanese",
-    "miku_jp": "Character-inspired bright Japanese",
+    "lyta_jp_bright": "Bright & sparkly Japanese",
     "lyta_jp_emo": "Local Japanese soft",
 }
 

@@ -7,7 +7,7 @@
     "mix": 0.0,
     "language": "en"
   },
-  "miku": {
+  "lyta_bright": {
     "voice": "en-US-AnaNeural",
     "pitch": "+50Hz",
     "rate": "+20%",
@@ -23,7 +23,7 @@
     "mix": 0.0,
     "language": "ja"
   },
-  "miku_jp": {
+  "lyta_jp_bright": {
     "voice": "ja-JP-NanamiNeural",
     "pitch": "+50Hz",
     "rate": "+20%",

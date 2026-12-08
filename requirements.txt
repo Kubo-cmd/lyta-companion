@@ -12,3 +12,5 @@ aiohttp
 python-multipart
 httpx
 pytest
+mlx-audio
+misaki[en]

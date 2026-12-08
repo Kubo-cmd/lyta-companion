@@ -86,8 +86,8 @@ class LytaCore:
     def _build_prompt(self, user_text: str) -> str:
         context = self.memory.context(limit=10)
         if context:
-            return f"{context}\n\nUser: {user_text}\nMiku:"
-        return f"User: {user_text}\nMiku:"
+            return f"{context}\n\nUser: {user_text}\nLYTA:"
+        return f"User: {user_text}\nLYTA:"
 
     def chat(self, prompt: str, model: str, language: str = "en", remember: bool = True) -> dict:
         """Synchronous chat. Returns response dict."""
@@ -125,15 +125,15 @@ class LytaCore:
 
     async def synthesize(self, text: str, voice: str) -> Optional[str]:
         if voice not in DEFAULT_PRESETS:
-            voice = "miku"
+            voice = "lyta_bright"
         digest = hashlib.sha256(f"{voice}\0{text}".encode("utf-8")).hexdigest()[:16]
-        out_name = f"miku_{digest}.wav"
+        out_name = f"lyta_{digest}.wav"
         return await self.tts.synthesize(text, voice, out_name)
 
     def health(self) -> dict:
         return {
             "status": "online",
-            "system": "MIKU COMPANION v1.0",
+            "system": "LYTA COMPANION v1.0",
             "voices": list(DEFAULT_PRESETS.keys()),
             "memory": self.memory.count(),
             "model": self.stt.model_name,

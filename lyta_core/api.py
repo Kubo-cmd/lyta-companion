@@ -48,7 +48,7 @@ async def lifespan(_app: FastAPI):
         core.close()
 
 
-app = FastAPI(title="MIKU COMPANION", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="LYTA COMPANION", version="1.0.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://127.0.0.1:8000", "http://localhost:8000"],
@@ -63,7 +63,7 @@ class ChatRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=1000)
     model: str = "gemma2:9b"
     tts: bool = False
-    voice: str = "miku"
+    voice: str = "lyta_bright"
     remember: bool = True
     language: str = "en"
     tts_language: Optional[str] = None
@@ -83,7 +83,7 @@ class ListenRequest(BaseModel):
 
 class SpeakRequest(BaseModel):
     text: str = Field(min_length=1, max_length=500)
-    voice: str = "miku"
+    voice: str = "lyta_bright"
     play: bool = False
     language: Optional[str] = None
     backend: str = "system"
@@ -132,11 +132,11 @@ def _voice_for_language(voice: str, lang: str) -> str:
         return voice
     base = voice.replace("_jp", "").replace("_soft", "").replace("_emo", "")
     if lang == "ja":
-        for candidate in [f"{base}_jp", f"{base}_jp_emo", f"{base}_soft_jp", "miku_jp", "lyta_jp_emo", "lyta_jp"]:
+        for candidate in [f"{base}_jp", f"{base}_jp_emo", f"{base}_soft_jp", "lyta_jp_bright", "lyta_jp_emo", "lyta_jp"]:
             if candidate in DEFAULT_PRESETS:
                 return candidate
-        return "miku_jp" if "miku_jp" in DEFAULT_PRESETS else "miku"
-    return "miku"
+        return "lyta_jp_bright" if "lyta_jp_bright" in DEFAULT_PRESETS else "lyta_bright"
+    return "lyta_bright"
 
 
 @app.post("/api/transcribe")
@@ -164,7 +164,7 @@ async def transcribe(audio: UploadFile = File(...), language: str = Form("ja")):
 
 @app.get("/")
 def root():
-    return FileResponse(HERE / "miku_widget.html")
+    return FileResponse(HERE / "index.html")
 
 
 @app.post("/api/chat")
@@ -172,7 +172,7 @@ async def chat(req: ChatRequest):
     prompt = req.prompt.strip()[:1000]
     if not prompt:
         raise HTTPException(400, "prompt is empty")
-    voice = req.voice if req.voice in DEFAULT_PRESETS else "miku"
+    voice = req.voice if req.voice in DEFAULT_PRESETS else "lyta_bright"
     model = req.model
     language = req.language or "en"
     tts_language = req.tts_language or language
@@ -298,12 +298,12 @@ async def speak(req: SpeakRequest):
     text = req.text.strip()[:500]
     if not text:
         raise HTTPException(400, "text is empty")
-    voice = req.voice if req.voice in DEFAULT_PRESETS else "miku"
+    voice = req.voice if req.voice in DEFAULT_PRESETS else "lyta_bright"
     if req.language == "ja" or _has_japanese(text):
         if "_jp" not in voice:
             voice = voice + "_jp"
         if voice not in DEFAULT_PRESETS:
-            voice = "miku_jp"
+            voice = "lyta_jp_bright"
     if req.backend not in {"system", "edge", "reference", "kokoro"}:
         raise HTTPException(400, "unsupported synthesis backend")
     try:
@@ -387,7 +387,7 @@ async def voice_to_voice(
     audio: UploadFile = File(...),
     model: str = Form("gemma2:9b"),
     language: str = Form("en"),
-    voice: str = Form("miku"),
+    voice: str = Form("lyta_bright"),
     remember: bool = Form(True),
     tts_language: Optional[str] = Form(None),
 ):
@@ -434,7 +434,7 @@ async def voice_to_voice(
 async def health():
     h = core.health()
     h["ollama"] = bool(core.llm.list_models())
-    h["sigil"] = "MIKU-TTS-LOCAL-v3-84D2F6"
+    h["sigil"] = "LYTA-TTS-LOCAL-v1"
     h["tts_stats"] = core.tts.stats()
     h["synth_files"] = len(list(OUTPUT_DIR.iterdir()))
     return h
