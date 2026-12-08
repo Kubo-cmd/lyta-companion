@@ -16,6 +16,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Dict, Optional
 
+import numpy as np
+
 from .config import OUTPUT_DIR, MAX_TTS_JOBS, find_ffmpeg
 
 TTS_VERSION = "local-character-v3"
@@ -143,6 +145,68 @@ def _system_speak(text: str, cfg: dict, job_dir: Path, out_wav: Path) -> dict:
     return {"backend": "system", "engine": engine, "network_used": False, "audio": audio}
 
 
+_KOKORO_MODEL = None
+_KOKORO_LOCK = threading.Lock()
+_KOKORO_IMPORT_FAILED = False
+
+
+def _kokoro_model():
+    """Lazy singleton Kokoro model (downloads weights on first use, then cached)."""
+    global _KOKORO_MODEL, _KOKORO_IMPORT_FAILED
+    if _KOKORO_MODEL is not None:
+        return _KOKORO_MODEL
+    with _KOKORO_LOCK:
+        if _KOKORO_MODEL is not None:
+            return _KOKORO_MODEL
+        if _KOKORO_IMPORT_FAILED:
+            raise TTSError("kokoro backend unavailable")
+        try:
+            from mlx_audio.tts import load
+        except Exception:
+            _KOKORO_IMPORT_FAILED = True
+            raise TTSError("kokoro backend unavailable") from None
+        _KOKORO_MODEL = load(os.environ.get("LYTA_KOKORO_MODEL", "mlx-community/Kokoro-82M-bf16"))
+    return _KOKORO_MODEL
+
+
+def _kokoro_speak(text: str, cfg: dict, job_dir: Path, out_wav: Path) -> dict:
+    """Local Kokoro-82M via MLX-Audio (Apple Silicon). English voices only."""
+    if _has_japanese(text):
+        raise TTSError("kokoro backend is English-only")
+    model = _kokoro_model()
+    voice = os.environ.get("LYTA_KOKORO_VOICE", "af_heart")
+    try:
+        speed = float(os.environ.get("LYTA_KOKORO_SPEED", str(cfg["rate"] / 220)))
+    except ValueError:
+        speed = 1.05
+    results = list(model.generate(text, voice=voice, speed=speed))
+    if not results:
+        raise TTSError("kokoro produced no audio")
+    chunks = []
+    sample_rate = 24000
+    for result in results:
+        sample_rate = int(getattr(result, "sample_rate", sample_rate) or sample_rate)
+        audio = result.audio
+        arr = np.asarray(audio.tolist() if hasattr(audio, "tolist") else audio, dtype=np.float32).flatten()
+        if arr.size:
+            chunks.append(arr)
+    if not chunks:
+        raise TTSError("kokoro produced no audio")
+    full = np.concatenate(chunks)
+    peak = float(np.max(np.abs(full))) if full.size else 0.0
+    if peak <= 0:
+        raise TTSError("kokoro produced silent audio")
+    full = full * (0.9 / peak)  # normalize loudness vs system voices
+    pcm = np.clip(full * 32767.0, -32768, 32767).astype(np.int16)
+    with wave.open(str(out_wav), "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(sample_rate)
+        wav.writeframes(pcm.tobytes())
+    audio_meta = validate_wav(out_wav)
+    return {"backend": "kokoro", "engine": "kokoro-mlx", "network_used": False, "kokoro_voice": voice, "audio": audio_meta}
+
+
 def _network_speak(text: str, cfg: dict, job_dir: Path, out_wav: Path) -> dict:
     if os.environ.get("LYTA_ALLOW_NETWORK_TTS") != "1":
         raise TTSError("non-local synthesis is disabled")
@@ -199,7 +263,7 @@ class TTSEngine:
 
     def _synth_sync(self, text: str, voice: str, out_name: str, backend: str = "system") -> Optional[str]:
         normalized = _normalized_text(text)
-        if backend not in {"system", "edge", "reference"}:
+        if backend not in {"system", "edge", "reference", "kokoro"}:
             raise TTSError("unsupported synthesis backend")
         if backend == "reference":
             status = reference_adapter_status()
@@ -210,8 +274,12 @@ class TTSEngine:
         if cfg["language"] == "en" and _has_japanese(normalized):
             voice = "lyta_jp"
             cfg = DEFAULT_PRESETS[voice]
+        # Default English requests to local Kokoro (LYTA_TTS_BACKEND=system disables).
+        effective = backend
+        if effective == "system" and cfg["language"] == "en" and os.environ.get("LYTA_TTS_BACKEND", "kokoro") == "kokoro":
+            effective = "kokoro"
         out_path = _safe_output_path(out_name)
-        key = _cache_key(normalized, voice, backend, cfg)
+        key = _cache_key(normalized, voice, effective, cfg)
         cache_path = OUTPUT_DIR / f"tts_cache_{key}.wav"
 
         with self._limit, self._key_lock(key):
@@ -221,8 +289,8 @@ class TTSEngine:
                     self._cache_hits += 1
                     self._cache[key] = cache_path
                     metadata = dict(self._metadata.get(key, {
-                        "backend": backend,
-                        "network_used": backend == "edge",
+                        "backend": effective,
+                        "network_used": effective == "edge",
                         "character_inspired": True,
                         "version": TTS_VERSION,
                         "voice": voice,
@@ -237,7 +305,16 @@ class TTSEngine:
             with tempfile.TemporaryDirectory(prefix=".tts-job-", dir=str(OUTPUT_DIR)) as temp_root:
                 job_dir = Path(temp_root)
                 job_wav = job_dir / "speech.wav"
-                metadata = _system_speak(normalized, cfg, job_dir, job_wav) if backend == "system" else _network_speak(normalized, cfg, job_dir, job_wav)
+                if effective == "kokoro":
+                    try:
+                        metadata = _kokoro_speak(normalized, cfg, job_dir, job_wav)
+                    except Exception:
+                        metadata = _system_speak(normalized, cfg, job_dir, job_wav)
+                        metadata["fallback_from"] = "kokoro"
+                elif effective == "system":
+                    metadata = _system_speak(normalized, cfg, job_dir, job_wav)
+                else:
+                    metadata = _network_speak(normalized, cfg, job_dir, job_wav)
                 validate_wav(job_wav)
                 temp_cache = job_dir / "cache.wav"
                 shutil.copy2(job_wav, temp_cache)
@@ -274,7 +351,7 @@ class TTSEngine:
                 "hits": self._cache_hits,
                 "misses": self._cache_misses,
                 "size": len({p for p in self._cache.values() if p.exists()}),
-                "default_backend": "system",
+                "default_backend": os.environ.get("LYTA_TTS_BACKEND", "kokoro"),
                 "network_default": False,
                 "reference_adapter": reference_adapter_status(),
             }

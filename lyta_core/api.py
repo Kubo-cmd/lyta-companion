@@ -304,7 +304,7 @@ async def speak(req: SpeakRequest):
             voice = voice + "_jp"
         if voice not in DEFAULT_PRESETS:
             voice = "miku_jp"
-    if req.backend not in {"system", "edge", "reference"}:
+    if req.backend not in {"system", "edge", "reference", "kokoro"}:
         raise HTTPException(400, "unsupported synthesis backend")
     try:
         out = await core.tts.synthesize(
