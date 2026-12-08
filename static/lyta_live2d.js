@@ -126,8 +126,13 @@ class LYTAUserModel extends CubismUserModel {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      // Premultiply on upload so mipmaps average premultiplied colors.
+      // Without this, transparent texels' garbage RGB (white in the atlas)
+      // bleeds into silhouette mips as a bright halo around the model.
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
       gl.generateMipmap(gl.TEXTURE_2D);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.bindTexture(gl.TEXTURE_2D, null);
       this._textures.push(tex);
       this._renderer.bindTexture(i, tex);
@@ -342,12 +347,14 @@ class LytaLive2D {
       CubismFramework.startUp(option);
       CubismFramework.initialize();
 
-      const rect = container.getBoundingClientRect();
-      const size = Math.min(rect.width || 240, rect.height || 240);
-      const dpr = window.devicePixelRatio || 1;
+      // Fixed high internal resolution: the container is only ~192 CSS px,
+      // but a 192*dpr backing store looks soft/glitchy on Retina displays
+      // (and whenever init runs before layout settles). Render at a fixed
+      // 768x768 and let CSS scale it into the circle.
+      const size = 768;
       this.canvas = document.getElementById('live2dCanvas') || document.createElement('canvas');
-      this.canvas.width = Math.floor(size * dpr);
-      this.canvas.height = Math.floor(size * dpr);
+      this.canvas.width = size;
+      this.canvas.height = size;
       this.canvas.style.width = '100%';
       this.canvas.style.height = '100%';
       this.canvas.style.position = 'absolute';
