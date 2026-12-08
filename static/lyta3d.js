@@ -28,18 +28,19 @@
     imgEl = document.getElementById('avatarImage');
     canvasEl = document.getElementById('avatarCanvas');
     asciiEl = document.getElementById('lytaAsciiFace');
+    // 3D mode = the procedural Canvas2D face on #avatarCanvas (LYTAAvatar).
+    // The static image must stay hidden here, or 3D looks identical to LYTA mode.
     if (imgEl) {
-      imgEl.style.display = 'block';
-      imgEl.style.opacity = '1';
-      imgEl.style.transform = 'scale(1.05)';
+      imgEl.style.display = 'none';
+      imgEl.style.opacity = '0';
     }
     if (asciiEl) {
       asciiEl.style.display = 'none';
       asciiEl.style.opacity = '0';
     }
     if (canvasEl) {
-      canvasEl.style.display = 'none';
-      canvasEl.classList.remove('lyta-gl');
+      canvasEl.style.display = 'block';
+      canvasEl.classList.add('visible');
     }
     if (global.LYTAAvatar) {
       // keep the procedural canvas running as an audio-reactive fallback layer
