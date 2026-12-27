@@ -65,6 +65,15 @@ class LLMClient:
         self._executor = ThreadPoolExecutor(max_workers=MAX_LLM_JOBS, thread_name_prefix="llm")
         self._lock = threading.Semaphore(MAX_LLM_JOBS)
         self._model_cache: Dict[str, Any] = {}
+        self._usage_lock = threading.Lock()
+        self._usage = {
+            "calls": 0,
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "empty_retries": 0,
+            "truncations": 0,
+        }
+        self._local = threading.local()
 
     def _resolve_model(self, model: str) -> str:
         """Use the requested model only if installed; else fall back to an
@@ -82,6 +91,69 @@ class LLMClient:
         print(f"[LYTA] model {model!r} not installed; using {installed[0]!r}")
         return installed[0]
 
+    @staticmethod
+    def _usage_from_payload(data: Any) -> tuple[int, int, Optional[str]]:
+        """Pull prompt/output token counts and stop reason from an Ollama reply."""
+        try:
+            prompt = int(data.get("prompt_eval_count") or 0)
+        except (TypeError, ValueError):
+            prompt = 0
+        try:
+            completion = int(data.get("eval_count") or 0)
+        except (TypeError, ValueError):
+            completion = 0
+        done = data.get("done_reason")
+        if done is not None and not isinstance(done, str):
+            done = str(done)
+        return prompt, completion, done
+
+    def _record_usage(
+        self,
+        model: str,
+        prompt_tokens: int,
+        completion_tokens: int,
+        done: Optional[str] = None,
+        source: str = "http",
+    ) -> None:
+        """Accumulate real token counts and keep the last per-call record."""
+        with self._usage_lock:
+            self._usage["calls"] += 1
+            self._usage["prompt_tokens"] += prompt_tokens
+            self._usage["completion_tokens"] += completion_tokens
+            self._local.last_usage = {
+                "model": model,
+                "source": source,
+                "prompt_tokens": prompt_tokens,
+                "completion_tokens": completion_tokens,
+                "total_tokens": prompt_tokens + completion_tokens,
+                "done_reason": done,
+            }
+            total = self._usage["prompt_tokens"] + self._usage["completion_tokens"]
+            calls = self._usage["calls"]
+        print(
+            f"[LYTA] usage model={model} source={source} prompt={prompt_tokens} "
+            f"completion={completion_tokens} total={prompt_tokens + completion_tokens} "
+            f"done={done or '-'} calls={calls} cumulative_prompt={self._usage['prompt_tokens']} "
+            f"cumulative_completion={self._usage['completion_tokens']} cumulative_total={total}"
+        )
+
+    def usage(self) -> dict:
+        with self._usage_lock:
+            return dict(self._usage)
+
+    def last_usage(self) -> Optional[dict]:
+        return getattr(self._local, "last_usage", None)
+
+    def reset_usage(self) -> None:
+        with self._usage_lock:
+            self._usage = {
+                "calls": 0,
+                "prompt_tokens": 0,
+                "completion_tokens": 0,
+                "empty_retries": 0,
+                "truncations": 0,
+            }
+
     def _call_http(self, prompt: str, model: str, system: str, max_tokens: int = 180, stream: bool = False) -> Any:
         payload = {
             "model": model,
@@ -90,7 +162,7 @@ class LLMClient:
             "stream": stream,
             "options": {
                 "num_predict": max_tokens,
-                "temperature": 0.8,
+                "temperature": 0.4,
                 "top_p": 0.9,
             },
         }
@@ -101,20 +173,37 @@ class LLMClient:
     def _generate_http(self, prompt: str, model: str, system: str, max_tokens: int = 180) -> str:
         model = self._resolve_model(model)
         try:
-            # Some models (e.g. DeepSeek-R1) spend the whole budget on reasoning and
-            # return empty text at a small cap. Retry once with a larger budget.
-            for budget in (max_tokens, max(max_tokens, 512)):
+            # Per-model output budget: try the requested cap, then one bounded
+            # 512-token retry only when the reply is empty or truncated.
+            budgets = [max_tokens]
+            if max_tokens < 512:
+                budgets.append(512)
+            for budget in budgets:
                 r = self._call_http(prompt, model, system, budget)
                 if r.status_code == 200:
-                    text = (r.json().get("response") or "").strip()
-                    if text:
+                    data = r.json()
+                    prompt_tokens, completion_tokens, done = self._usage_from_payload(data)
+                    self._record_usage(model, prompt_tokens, completion_tokens, done)
+                    text = (data.get("response") or "").strip()
+                    if text and done != "length":
                         return text
-                    print(f"[LYTA] empty response from {model} at {budget} tokens; retrying")
+                    if text and done == "length":
+                        if budget < 512:
+                            self._usage["truncations"] += 1
+                            print(f"[LYTA] truncated at {budget} tokens; retrying with 512")
+                            continue
+                        print(f"[LYTA] truncated at {budget} tokens; returning partial response")
+                        return text
+                    print(f"[LYTA] empty response at {budget} tokens")
+                    if budget < 512:
+                        self._usage["empty_retries"] += 1
+                        continue
                 else:
-                    print(f"[LYTA] ollama http error: {r.status_code} {r.text[:200]}")
+                    print(f"[LYTA] ollama http error {r.status_code} at {budget} tokens: {r.text[:200]}")
+            return ""
         except Exception as e:
             print(f"[LYTA] ollama http error: {e}")
-        return ""
+            return ""
 
     def _generate_cli(self, prompt: str, model: str, system: str) -> str:
         # CLI fallback only for installed models, short timeout: a missing
@@ -146,6 +235,11 @@ class LLMClient:
                 if chunk:
                     yield chunk
                 if obj.get("done"):
+                    prompt_tokens, completion_tokens, done = self._usage_from_payload(obj)
+                    self._record_usage(model, prompt_tokens, completion_tokens, done, source="stream")
+                    if done == "length":
+                        self._usage["truncations"] += 1
+                        print(f"[LYTA] stream truncated at {prompt_tokens + completion_tokens} tokens")
                     break
         except Exception as e:
             print(f"[LYTA] ollama stream error: {e}")
