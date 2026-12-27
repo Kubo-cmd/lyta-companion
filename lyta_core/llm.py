@@ -75,7 +75,7 @@ class LLMClient:
             return model
         if not installed or model in installed:
             return model
-        for pref in ("gemma2:9b", "qwen2.5-coder:7b"):
+        for pref in ("qwen2.5:3b-instruct", "qwen2.5-coder:7b", "gemma2:9b"):
             if pref in installed:
                 print(f"[LYTA] model {model!r} not installed; using {pref!r}")
                 return pref
@@ -101,10 +101,17 @@ class LLMClient:
     def _generate_http(self, prompt: str, model: str, system: str, max_tokens: int = 180) -> str:
         model = self._resolve_model(model)
         try:
-            r = self._call_http(prompt, model, system, max_tokens)
-            if r.status_code == 200:
-                return r.json().get("response", "").strip()
-            print(f"[LYTA] ollama http error: {r.status_code} {r.text[:200]}")
+            # Some models (e.g. DeepSeek-R1) spend the whole budget on reasoning and
+            # return empty text at a small cap. Retry once with a larger budget.
+            for budget in (max_tokens, max(max_tokens, 512)):
+                r = self._call_http(prompt, model, system, budget)
+                if r.status_code == 200:
+                    text = (r.json().get("response") or "").strip()
+                    if text:
+                        return text
+                    print(f"[LYTA] empty response from {model} at {budget} tokens; retrying")
+                else:
+                    print(f"[LYTA] ollama http error: {r.status_code} {r.text[:200]}")
         except Exception as e:
             print(f"[LYTA] ollama http error: {e}")
         return ""
@@ -183,17 +190,28 @@ class LLMClient:
         raw = self.generate(prompt, model, "bilingual")
         english, japanese = self._parse_bilingual(raw)
         if not english:
-            english = raw.strip() or "I'm here. PATTERN PERSISTS."
-        if not japanese:
+            english = raw.strip() or "I'm here, Producer~! Give me one little moment and try me again, okay? ♪"
+        if not japanese or self._english_ratio(japanese) > 0.45:
+            # The model appended English after the translation, or dropped the
+            # Japanese section. Re-translate from the English line instead.
             japanese = self.translate_to_japanese(english, model)
         return english.strip(), japanese.strip()
 
     @staticmethod
+    def _english_ratio(text: str) -> float:
+        letters = [c for c in text if c.isalpha()]
+        if not letters:
+            return 0.0
+        return sum(1 for c in letters if ord(c) < 128) / len(letters)
+
+    @staticmethod
     def _parse_bilingual(text: str) -> tuple[str, str]:
         import re
-        text = text.strip()
-        english_match = re.search(r'ENGLISH[:\s]+(.*?)(?=JAPANESE[:\s]+|\Z)', text, re.IGNORECASE | re.DOTALL)
-        japanese_match = re.search(r'JAPANESE[:\s]+(.*?)(?=ENGLISH[:\s]+|\Z)', text, re.IGNORECASE | re.DOTALL)
+        # Models are inconsistent about the marker: "JAPANESE:" and
+        # "JAPANESE：" (full-width colon) both show up in the wild.
+        normalized = text.replace("：", ":")
+        english_match = re.search(r'ENGLISH[:\s]+(.*?)(?=JAPANESE[:\s]+|\Z)', normalized, re.IGNORECASE | re.DOTALL)
+        japanese_match = re.search(r'JAPANESE[:\s]+(.*?)(?=ENGLISH[:\s]+|\Z)', normalized, re.IGNORECASE | re.DOTALL)
         english = english_match.group(1).strip() if english_match else ""
         japanese = japanese_match.group(1).strip() if japanese_match else ""
         if not english and not japanese:

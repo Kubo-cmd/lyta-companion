@@ -12,7 +12,7 @@ LYTA runs entirely on your machine: a local LLM (via [Ollama](https://ollama.com
 - **Face-driving** — turn your head, blink, and open your mouth; LYTA mirrors you (📷 FACE toggle). Processing is 100% on-device.
 - **Neural voice** — Kokoro-82M on Apple Silicon via MLX (~82M params, 24 kHz), with automatic fallback to the OS system voice. Japanese presets use macOS Kyoko.
 - **Lip-synced speech** — mouth movement follows the actual audio levels; TTS lip-sync always wins over face-drive mouth tracking while she speaks.
-- **Local brain** — any Ollama chat model (default `gemma2:9b`); persistent per-user memory stored in a local SQLite database.
+- **Local brain** — any Ollama chat model (default `qwen2.5:3b-instruct`); persistent per-user memory stored in a local SQLite database.
 - **Multiple avatar modes** — Live2D, static image, and 3D, switchable in one click.
 - **Kokoro voice presets** — bright English and Japanese voices via `lyta_bright`, `lyta_jp_bright`, `lyta_jp_emo`.
 
@@ -22,7 +22,7 @@ LYTA runs entirely on your machine: a local LLM (via [Ollama](https://ollama.com
 
 - macOS on Apple Silicon (for the MLX voice backend; the system-voice fallback works anywhere)
 - Python 3.11+
-- [Ollama](https://ollama.com) running locally with a chat model, e.g. `ollama pull gemma2:9b`
+- [Ollama](https://ollama.com) running locally with a chat model, e.g. `ollama pull qwen2.5:3b-instruct`
 - `git`, `curl`, and `npm` (only used once by the asset fetch script)
 
 ### Install
@@ -116,7 +116,7 @@ LYTA Companion's own code is MIT-licensed (see `LICENSE`). Third-party component
 
 - **Avatar doesn't load after a fresh clone:** run `./scripts/fetch_assets.sh` once (fetches the Hiyori model and MediaPipe runtime), then hard-refresh the page.
 - **FACE toggle says “Camera unavailable”:** allow camera permission for your browser on this site, and make sure no other app is using the camera exclusively.
-- **Replies are missing:** make sure Ollama is running (`ollama serve`) and the default model is pulled (`ollama pull gemma2:9b`).
+- **Replies are missing:** make sure Ollama is running (`ollama serve`) and the default model is pulled (`ollama pull qwen2.5:3b-instruct`).
 - **Voice falls back to system voice:** check the `/api/speak` response metadata (`fallback_from: kokoro`); the server log shows the underlying error. `LYTA_TTS_BACKEND=system` forces the OS voice.
 
 ## License

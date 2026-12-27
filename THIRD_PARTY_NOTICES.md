@@ -58,4 +58,4 @@ practical summary, not legal advice; the upstream license texts govern.
 ## External runtime (not bundled)
 
 - [Ollama](https://ollama.com) (MIT) — local LLM server; install separately.
-  Model weights (e.g. `gemma2:9b`) are under their publishers' licenses.
+  Model weights (e.g. `qwen2.5:3b-instruct`) are under their publishers' licenses.

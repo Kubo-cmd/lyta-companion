@@ -330,7 +330,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           prompt: prompt,
-          model: 'gemma2:9b',
+          model: 'qwen2.5:3b-instruct',
           tts: ttsCheck.checked,
           voice: currentApiVoice(),
           language: outputLanguage,
@@ -362,7 +362,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           prompt: prompt,
-          model: 'gemma2:9b',
+          model: 'qwen2.5:3b-instruct',
           language: outputLanguage,
           tts_language: ttsLanguage,
           remember: true
@@ -776,7 +776,7 @@
             const formData = new FormData();
             formData.append('audio', blob, 'recording.wav');
             formData.append('language', inputLanguage.startsWith('ja') ? 'ja' : 'en');
-            formData.append('model', 'gemma2:9b');
+            formData.append('model', 'qwen2.5:3b-instruct');
             formData.append('voice', currentApiVoice());
             formData.append('tts_language', ttsLanguage);
             formData.append('remember', 'true');
